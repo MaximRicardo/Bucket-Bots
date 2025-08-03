@@ -1,3 +1,7 @@
+AXES:
+
+x points right, y points forward, z points up.
+
 PREFIX MEANINGS:
 
 idx           - Related to indexing

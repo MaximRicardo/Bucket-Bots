@@ -3,7 +3,9 @@
 #include "p_player.h"
 #include "r_frame.h"
 #include "screen.h"
+#include "t_ticks.h"
 #include "vec2.h"
+#include <stdio.h>
 
 int main(int argc, char *argv[])
 {
@@ -25,10 +27,18 @@ int main(int argc, char *argv[])
                             .end = (struct Vec2){.x = 1.f, .y = 1.f},
                         });
 
+    long long prev_time = T_get_ms_tick();
     while (!Scr_should_close(&scr)) {
+        float delta_time = (float)(T_get_ms_tick() - prev_time) / 1000.f;
+        if (delta_time < 0.001f) // millisecond accuracy limit
+            continue;
+        prev_time = T_get_ms_tick();
+
+        printf("dt = %f\n", delta_time);
+
         R_clear_frame(&frame);
 
-        P_handle_input(&player);
+        P_handle_input(&player, delta_time);
 
         M_render_wall(&sector.walls.elems[0], &sector, &player, &frame);
 

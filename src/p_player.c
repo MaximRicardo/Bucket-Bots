@@ -1,22 +1,39 @@
 #include "p_player.h"
 #include "p_input.h"
+#include "vec2.h"
+#include "vec3.h"
 
-void P_handle_input(struct P_Player *self)
+void P_handle_input(struct P_Player *self, float delta_time)
 {
-    float mov_dist = 0.05f;
-    float rot_dist = 0.05f;
+    float mov_dist = 2.f * delta_time;
+    float rot_dist = 1.f * delta_time;
+
+    struct Vec3 forward = Vec2_to_Vec3(Vec2_mul(P_forward_vec(self), mov_dist));
+    struct Vec3 right = Vec2_to_Vec3(Vec2_mul(P_right_vec(self), mov_dist));
 
     if (P_key_down(P_KEY_W))
-        self->pos.y += mov_dist;
+        self->pos = Vec3_add(self->pos, forward);
     if (P_key_down(P_KEY_S))
-        self->pos.y -= mov_dist;
+        self->pos = Vec3_sub(self->pos, forward);
     if (P_key_down(P_KEY_A))
-        self->pos.x -= mov_dist;
+        self->pos = Vec3_sub(self->pos, right);
     if (P_key_down(P_KEY_D))
-        self->pos.x += mov_dist;
+        self->pos = Vec3_add(self->pos, right);
 
     if (P_key_down(P_KEY_LEFT))
         self->yaw -= rot_dist;
     if (P_key_down(P_KEY_RIGHT))
         self->yaw += rot_dist;
+}
+
+struct Vec2 P_forward_vec(struct P_Player *self)
+{
+    struct Vec2 v = (struct Vec2){.x = 0.f, .y = 1.f};
+    return Vec2_rotate(v, -self->yaw);
+}
+
+struct Vec2 P_right_vec(struct P_Player *self)
+{
+    struct Vec2 v = (struct Vec2){.x = 1.f, .y = 0.f};
+    return Vec2_rotate(v, -self->yaw);
 }

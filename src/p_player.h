@@ -8,4 +8,6 @@ struct P_Player {
     float yaw;
 };
 
-void P_handle_input(struct P_Player *self);
+void P_handle_input(struct P_Player *self, float delta_time);
+struct Vec2 P_forward_vec(struct P_Player *self);
+struct Vec2 P_right_vec(struct P_Player *self);
