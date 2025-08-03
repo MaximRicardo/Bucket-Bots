@@ -1,0 +1,115 @@
+#include "m_wall.h"
+#include "color.h"
+#include "idx_index.h"
+#include "isize.h"
+#include "m_sector.h"
+#include "math_funcs.h"
+#include "r_def.h"
+#include "r_frame.h"
+#include "vec2.h"
+#include "vec3.h"
+#include "vector.h"
+#include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+
+// where a line intersects with the Y near plane
+static struct Vec2 line_near_intersection(struct Vec2 start, struct Vec2 end)
+{
+    struct Vec2 p_normal = {.x = 0.f, .y = 1.f};
+    float d = R_y_near;
+
+    float ad = Vec2_dot(start, p_normal);
+    float bd = Vec2_dot(end, p_normal);
+    float t = (d - ad) / (bd - ad);
+    struct Vec2 line_dir = Vec2_sub(end, start);
+    return Vec2_add(start, Vec2_mul(line_dir, t));
+}
+
+// returns false is the entire wall is behind the near clipping plane
+static bool clip_wall_w_near(struct Vec2 *start, struct Vec2 *end)
+{
+    bool start_behind = start->y < R_y_near;
+    bool end_behind = end->y < R_y_near;
+
+    if (start_behind && end_behind)
+        return false;
+
+    if (start_behind)
+        *start = line_near_intersection(*start, *end);
+    else if (end_behind)
+        *end = line_near_intersection(*start, *end);
+
+    return true;
+}
+
+static float nscr_x_to_scr(float x)
+{
+    return (1.f + x) * R_scr_width / 2.f;
+}
+
+static float nscr_y_to_scr(float y)
+{
+    // y is inverted cuz y points down in scr space instead of up.
+    return (1.f - y) * R_scr_height / 2.f;
+}
+
+static void render_column(int32_t x, int32_t bottom, int32_t top,
+                          struct ColorRGBA color, struct R_Frame *frame)
+{
+    if (x < 0 || x >= R_scr_width)
+        return;
+
+    for (int32_t y = top; y <= bottom; ++y) {
+        if (y < 0)
+            continue;
+        else if (y >= R_scr_height)
+            break;
+
+        isize_t idx = Idx_2d_to_1d((struct Vec2i){.x = x, .y = y}, R_scr_width);
+        assert(idx < R_n_pixels());
+
+        frame->pixels[idx] = color;
+    }
+}
+
+void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
+                   const struct P_Player *player, struct R_Frame *frame)
+{
+    struct Vec2 ppos_2d = Vec3_to_Vec2(player->pos);
+
+    // world space -> cam space
+    struct Vec2 start_cam =
+        Vec2_rotate(Vec2_sub(wall->start, ppos_2d), player->yaw);
+    struct Vec2 end_cam =
+        Vec2_rotate(Vec2_sub(wall->end, ppos_2d), player->yaw);
+    float bottom_cam = parent->bottom - player->pos.z;
+    float top_cam = parent->top - player->pos.z;
+    if (!clip_wall_w_near(&start_cam, &end_cam))
+        return;
+
+    // cam space -> norm scr space
+    float start_x_nscr = start_cam.x / start_cam.y;
+    float end_x_nscr = end_cam.x / end_cam.y;
+    float start_bottom_nscr = bottom_cam / start_cam.y;
+    float start_top_nscr = top_cam / start_cam.y;
+    float end_bottom_nscr = bottom_cam / end_cam.y;
+    float end_top_nscr = top_cam / end_cam.y;
+
+    // norm scr space -> scr space
+    int32_t start_x = nscr_x_to_scr(start_x_nscr);
+    int32_t end_x = nscr_x_to_scr(end_x_nscr);
+    int32_t start_bottom = nscr_y_to_scr(start_bottom_nscr);
+    int32_t start_top = nscr_y_to_scr(start_top_nscr);
+    int32_t end_bottom = nscr_y_to_scr(end_bottom_nscr);
+    int32_t end_top = nscr_y_to_scr(end_top_nscr);
+
+    for (int32_t x = start_x; x <= end_x; ++x) {
+        float t = (float)(x - start_x) / MATH_MAX(end_x - start_x, 1);
+        int32_t col_bottom = Math_mix(start_bottom, end_bottom, t);
+        int32_t col_top = Math_mix(start_top, end_top, t);
+        render_column(x, col_bottom, col_top, COLOR_RED, frame);
+    }
+}
+
+DEFINE_VECTORIMPL_FUNCS(M_WallVec, struct M_Wall)

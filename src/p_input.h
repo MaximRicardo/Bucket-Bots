@@ -1,0 +1,18 @@
+#pragma once
+
+#include <stdbool.h>
+
+enum P_Key {
+
+    P_KEY_W,
+    P_KEY_A,
+    P_KEY_S,
+    P_KEY_D,
+
+    P_KEY_LEFT,
+    P_KEY_RIGHT,
+
+};
+
+bool P_key_down(enum P_Key key);
+bool P_key_pressed(enum P_Key key);
