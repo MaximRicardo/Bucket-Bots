@@ -3,34 +3,43 @@
 #include "vec2i.h"
 #include <math.h>
 
+struct Vec3 Vec3(float x, float y, float z)
+{
+    struct Vec3 ret;
+    ret.x = x;
+    ret.y = y;
+    ret.z = z;
+    return ret;
+}
+
 struct Vec3 Vec3_add(struct Vec3 a, struct Vec3 b)
 {
-    return (struct Vec3){.x = a.x + b.x, .y = a.y + b.y, .z = a.z + b.z};
+    return Vec3(a.x + b.x, a.y + b.y, a.z + b.z);
 }
 
 struct Vec3 Vec3_sub(struct Vec3 a, struct Vec3 b)
 {
-    return (struct Vec3){.x = a.x - b.x, .y = a.y - b.y, .z = a.z - b.z};
+    return Vec3(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
 struct Vec3 Vec3_mul_v(struct Vec3 a, struct Vec3 b)
 {
-    return (struct Vec3){.x = a.x * b.x, .y = a.y * b.y, .z = a.z * b.z};
+    return Vec3(a.x * b.x, a.y * b.y, a.z * b.z);
 }
 
 struct Vec3 Vec3_div_v(struct Vec3 a, struct Vec3 b)
 {
-    return (struct Vec3){.x = a.x / b.x, .y = a.y / b.y, .z = a.z / b.z};
+    return Vec3(a.x / b.x, a.y / b.y, a.z / b.z);
 }
 
 struct Vec3 Vec3_mul(struct Vec3 a, float b)
 {
-    return (struct Vec3){.x = a.x * b, .y = a.y * b, .z = a.z * b};
+    return Vec3(a.x * b, a.y * b, a.z * b);
 }
 
 struct Vec3 Vec3_div(struct Vec3 a, float b)
 {
-    return (struct Vec3){.x = a.x / b, .y = a.y / b, .z = a.z / b};
+    return Vec3(a.x / b, a.y / b, a.z / b);
 }
 
 float Vec3_dot(struct Vec3 a, struct Vec3 b)
@@ -40,9 +49,8 @@ float Vec3_dot(struct Vec3 a, struct Vec3 b)
 
 struct Vec3 Vec3_cross(struct Vec3 a, struct Vec3 b)
 {
-    return (struct Vec3){.x = a.y * b.z - a.z * b.y,
-                         .y = a.z * b.x - a.x * b.z,
-                         .z = a.x * b.y - a.y * b.x};
+    return Vec3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z,
+                a.x * b.y - a.y * b.x);
 }
 
 float Vec3_length(const struct Vec3 a)
@@ -70,10 +78,10 @@ float Vec3_dist(struct Vec3 a, struct Vec3 b)
 
 struct Vec2 Vec3_to_Vec2(struct Vec3 v)
 {
-    return (struct Vec2){.x = v.x, .y = v.y};
+    return Vec2(v.x, v.y);
 }
 
 struct Vec2i Vec3_to_Vec2i(struct Vec3 v)
 {
-    return (struct Vec2i){.x = v.x, .y = v.y};
+    return Vec2i(v.x, v.y);
 }

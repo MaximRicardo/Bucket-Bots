@@ -5,27 +5,19 @@
 #include "screen.h"
 #include "t_ticks.h"
 #include "vec2.h"
-#include <stdio.h>
 
 int main(int argc, char *argv[])
 {
     (void)argc;
     (void)argv;
 
-    struct Screen scr = Scr_init("Game");
-    struct R_Frame frame = R_init_frame();
+    struct Screen scr = Screen("Game");
+    struct R_Frame frame = R_Frame();
 
-    struct P_Player player = (struct P_Player){
-        .pos = (struct Vec3){.x = 0.f, .y = 0.f, .z = 0.f},
-        .yaw = 0.f,
-    };
+    struct P_Player player = P_Player(Vec3(0.f, 0.f, 0.f), 0.f);
 
-    struct M_Sector sector = M_init_sector(-1.f, 1.f);
-    M_WallVec_push_back(&sector.walls,
-                        (struct M_Wall){
-                            .start = (struct Vec2){.x = -1.f, .y = 1.f},
-                            .end = (struct Vec2){.x = 1.f, .y = 1.f},
-                        });
+    struct M_Sector sector = M_Sector(-1.f, 1.f);
+    M_WallVec_push_back(&sector.walls, M_Wall(Vec2(-1.f, 1.f), Vec2(1.f, 1.f)));
 
     long long prev_time = T_get_ms_tick();
     while (!Scr_should_close(&scr)) {
@@ -33,8 +25,6 @@ int main(int argc, char *argv[])
         if (delta_time < 0.001f) // millisecond accuracy limit
             continue;
         prev_time = T_get_ms_tick();
-
-        printf("dt = %f\n", delta_time);
 
         R_clear_frame(&frame);
 
@@ -45,8 +35,8 @@ int main(int argc, char *argv[])
         Scr_update(&scr, frame.pixels);
     }
 
-    M_deinit_sector(&sector);
-    R_deinit_frame(&frame);
-    Scr_deinit(&scr);
+    M_Sector_deinit(&sector);
+    R_Frame_deinit(&frame);
+    Screen_deinit(&scr);
     return 0;
 }

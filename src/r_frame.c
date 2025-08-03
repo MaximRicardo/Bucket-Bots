@@ -4,15 +4,14 @@
 #include "r_def.h"
 #include <stdlib.h>
 
-struct R_Frame R_init_frame(void)
+struct R_Frame R_Frame(void)
 {
     struct R_Frame ret;
     ret.pixels = malloc(R_n_pixels() * sizeof(*ret.pixels));
-
     return ret;
 }
 
-void R_deinit_frame(struct R_Frame *self)
+void R_Frame_deinit(struct R_Frame *self)
 {
     free(self->pixels);
 }
@@ -20,7 +19,7 @@ void R_deinit_frame(struct R_Frame *self)
 void R_clear_frame(struct R_Frame *self)
 {
     for (isize_t i = 0; i < R_n_pixels(); ++i) {
-        self->pixels[i] = R_rgb_color(0, 0, 0);
+        self->pixels[i] = ColorRGBA_no_a(0, 0, 0);
     }
 }
 

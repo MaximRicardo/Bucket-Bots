@@ -3,6 +3,14 @@
 #include "vec2.h"
 #include "vec3.h"
 
+struct P_Player P_Player(struct Vec3 pos, float yaw)
+{
+    struct P_Player ret;
+    ret.pos = pos;
+    ret.yaw = yaw;
+    return ret;
+}
+
 void P_handle_input(struct P_Player *self, float delta_time)
 {
     float mov_dist = 2.f * delta_time;

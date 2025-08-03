@@ -8,6 +8,8 @@ struct Vec3 {
     float x, y, z;
 };
 
+struct Vec3 Vec3(float x, float y, float z);
+
 struct Vec3 Vec3_add(struct Vec3 a, struct Vec3 b);
 struct Vec3 Vec3_sub(struct Vec3 a, struct Vec3 b);
 struct Vec3 Vec3_mul_v(struct Vec3 a, struct Vec3 b); // component-wise

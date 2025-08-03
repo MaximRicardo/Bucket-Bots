@@ -27,7 +27,7 @@ static void resize_scr_tex(Texture *scr_tex)
     *scr_tex = init_scr_tex();
 }
 
-struct Screen Scr_init(const char *title)
+struct Screen Screen(const char *title)
 {
     struct Screen scr;
     scr.info = malloc(sizeof(*scr.info));
@@ -40,7 +40,7 @@ struct Screen Scr_init(const char *title)
     return scr;
 }
 
-void Scr_deinit(struct Screen *self)
+void Screen_deinit(struct Screen *self)
 {
     UnloadTexture(self->info->screen_tex);
     free(self->info);

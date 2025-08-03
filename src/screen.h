@@ -9,8 +9,8 @@ struct Screen {
     struct ScreenInfo *info;
 };
 
-struct Screen Scr_init(const char *title);
-void Scr_deinit(struct Screen *self);
+struct Screen Screen(const char *title);
+void Screen_deinit(struct Screen *self);
 
 /* expects an R8G8B8A8 format */
 void Scr_update(struct Screen *self, const void *pixels);

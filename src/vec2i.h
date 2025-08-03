@@ -10,6 +10,8 @@ struct Vec2i {
     int32_t x, y;
 };
 
+struct Vec2i Vec2i(int32_t x, int32_t y);
+
 struct Vec2i Vec2i_add(struct Vec2i a, struct Vec2i b);
 struct Vec2i Vec2i_sub(struct Vec2i a, struct Vec2i b);
 struct Vec2i Vec2i_mul_v(struct Vec2i a, struct Vec2i b);

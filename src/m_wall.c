@@ -16,7 +16,7 @@
 // where a line intersects with the Y near plane
 static struct Vec2 line_near_intersection(struct Vec2 start, struct Vec2 end)
 {
-    struct Vec2 p_normal = {.x = 0.f, .y = 1.f};
+    struct Vec2 p_normal = Vec2(0.f, 1.f);
     float d = R_y_near;
 
     float ad = Vec2_dot(start, p_normal);
@@ -66,11 +66,19 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
         else if (y >= R_scr_height)
             break;
 
-        isize_t idx = Idx_2d_to_1d((struct Vec2i){.x = x, .y = y}, R_scr_width);
+        isize_t idx = Idx_2d_to_1d(Vec2i(x, y), R_scr_width);
         assert(idx < R_n_pixels());
 
         frame->pixels[idx] = color;
     }
+}
+
+struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end)
+{
+    struct M_Wall ret;
+    ret.start = start;
+    ret.end = end;
+    return ret;
 }
 
 void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
@@ -108,7 +116,7 @@ void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
         float t = (float)(x - start_x) / MATH_MAX(end_x - start_x, 1);
         int32_t col_bottom = Math_mix(start_bottom, end_bottom, t);
         int32_t col_top = Math_mix(start_top, end_top, t);
-        render_column(x, col_bottom, col_top, COLOR_RED, frame);
+        render_column(x, col_bottom, col_top, ColorRGBA_no_a(255, 0, 0), frame);
     }
 }
 

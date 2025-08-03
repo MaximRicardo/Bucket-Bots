@@ -13,6 +13,8 @@ struct M_Wall {
     struct Vec2 end;
 };
 
+struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end);
+
 void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
                    const struct P_Player *player, struct R_Frame *frame);
 

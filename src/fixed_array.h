@@ -31,13 +31,13 @@
     DEFINE_FARRAYIMPL_BACK_PTR(VecStruct, ElemType)
 
 #define DECLARE_FARRAYIMPL_FUNCS(ArrayStruct, ElemType)                        \
-    struct ArrayStruct ArrayStruct##_init(isize_t size);                       \
+    struct ArrayStruct ArrayStruct(isize_t size);                              \
     void ArrayStruct##_deinit(struct ArrayStruct *self);                       \
     struct ArrayStruct ArrayStruct##_back(struct ArrayStruct *self);           \
     struct ArrayStruct *ArrayStruct##_back_ptr(struct ArrayStruct *self);
 
 #define DEFINE_FARRAYIMPL_INIT(ArrayStruct)                                    \
-    struct ArrayStruct ArrayStruct##_init(isize_t size)                        \
+    struct ArrayStruct ArrayStruct(isize_t size)                               \
     {                                                                          \
         struct ArrayStruct ret;                                                \
         ret.elems = malloc(size * sizeof(*ret.elems));                         \

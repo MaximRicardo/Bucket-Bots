@@ -50,7 +50,7 @@
     DEFINE_VECTORIMPL_INSERT(VecStruct, ElemType)
 
 #define DECLARE_VECTORIMPL_FUNCS(VecStruct, ElemType)                          \
-    struct VecStruct VecStruct##_init(void);                                   \
+    struct VecStruct VecStruct(void);                                          \
     void VecStruct##_deinit(struct VecStruct *self);                           \
     void VecStruct##_push_back(struct VecStruct *self, ElemType value);        \
     void VecStruct##_push_front(struct VecStruct *self, ElemType value);       \
@@ -64,7 +64,7 @@
                             ElemType value);
 
 #define DEFINE_VECTORIMPL_INIT(VecStruct)                                      \
-    struct VecStruct VecStruct##_init(void)                                    \
+    struct VecStruct VecStruct(void)                                           \
     {                                                                          \
         struct VecStruct var;                                                  \
         var.elems = NULL;                                                      \
