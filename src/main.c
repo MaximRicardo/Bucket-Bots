@@ -24,6 +24,8 @@ int main(int argc, char *argv[])
         P_Player(Vec3(0.f, 0.f, 0.f), 0.f, Math_deg_2_rad(90.f), 10.f, 3.f);
 
     struct Tx_TexVec texs = Tx_TexVec();
+    // NOTE: DO NOT RESIZE THIS ARRAY AFTER LOADING THE MAP!
+    // TODO: make this a fixed array instead of a vec
     struct M_SectorVec sects = M_SectorVec();
     M_load("../resources/testmap.txt", &sects, &texs);
 
