@@ -72,20 +72,30 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
     if (x < 0 || x >= R_scr_width)
         return;
 
+    int32_t height = bottom - top;
     float height_cam = top_cam - bottom_cam;
 
-    float tex_y_offset = wall->start_tex_at_top ? 0.f : fmodf(height_cam, 1.f);
-    printf("y offset = %f\n", tex_y_offset);
+    float tex_y = wall->tex_offset.y / wall->tex_scale.y;
+    // formula fresh from my ass
+    float n_tex_repeats = height_cam / wall->tex_scale.y;
+    float tex_y_inc = n_tex_repeats / height;
+    if (!wall->start_tex_at_top) {
+        tex_y += tex_y_inc * height;
+        tex_y_inc *= -1.f;
+    }
 
-    for (int32_t y = top; y <= bottom; ++y) {
+    for (int32_t y = top; y <= bottom; ++y, tex_y += tex_y_inc) {
         if (y < 0)
             continue;
         else if (y >= R_scr_height)
             break;
 
-        float t = (float)(y - top) / MATH_MAX(bottom - top, 1);
-        float tex_y = fmodf(height_cam * t + tex_y_offset, 1.f);
-        struct Vec2i phys_tex_p = Tx_norm_to_phys(tex, Vec2(tex_x, tex_y));
+        float tiled_tex_y = fmodf(tex_y, 1.f);
+        if (!wall->start_tex_at_top)
+            tiled_tex_y = 1.f - tiled_tex_y;
+
+        struct Vec2i phys_tex_p =
+            Tx_norm_to_phys(tex, Vec2(tex_x, tiled_tex_y));
         isize_t txl_idx = Idx_2d_to_1d(phys_tex_p, tex->width);
         assert(txl_idx < Tx_n_texels(tex));
         assert(txl_idx >= 0);
@@ -98,12 +108,15 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
     }
 }
 
-struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end, isize_t tex)
+struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end, isize_t tex,
+                     struct Vec2 tex_offset, struct Vec2 tex_scale)
 {
     struct M_Wall ret;
     ret.start = start;
     ret.end = end;
     ret.tex = tex;
+    ret.tex_offset = tex_offset;
+    ret.tex_scale = tex_scale;
     ret.start_tex_at_top = false;
     return ret;
 }
@@ -154,8 +167,10 @@ void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
         int32_t col_bottom = Math_mix(start_bottom, end_bottom, t);
         int32_t col_top = Math_mix(start_top, end_top, t);
         float tex_x = fmodf(
-            Math_mix(start_tex_x / start_cam.y, end_tex_x / end_cam.y, t) *
-                depth,
+            (Math_mix(start_tex_x / start_cam.y, end_tex_x / end_cam.y, t) *
+                 depth +
+             wall->tex_offset.x) /
+                wall->tex_scale.x,
             1.f);
         render_column(x, col_bottom, col_top, bottom_cam, top_cam, tex_x,
                       &texs[wall->tex], wall, frame);

@@ -25,7 +25,8 @@ int main(int argc, char *argv[])
 
     struct M_Sector sector = M_Sector(-0.5f, 1.f, 0, 0);
     M_WallVec_push_back(&sector.walls,
-                        M_Wall(Vec2(-1.f, 1.f), Vec2(1.f, 1.f), 0));
+                        M_Wall(Vec2(-1.f, 1.f), Vec2(1.f, 1.f), 0,
+                               Vec2(0.f, 0.f), Vec2(2.f, 1.5f)));
 
     long long prev_time = T_get_ms_tick();
     while (!Scr_should_close(&scr)) {
