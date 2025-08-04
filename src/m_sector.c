@@ -12,5 +12,5 @@ struct M_Sector M_Sector(float bottom, float top)
 
 void M_Sector_deinit(struct M_Sector *self)
 {
-    M_WallVec_deinit(&self->walls);
+    M_WallVec_deinit(&self->walls, NULL);
 }

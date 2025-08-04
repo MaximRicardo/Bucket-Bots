@@ -1,0 +1,41 @@
+#include "tx_tex.h"
+#include "color.h"
+#include "err_funcs.h"
+#include "isize.h"
+#include "vector.h"
+#include <stdint.h>
+#include <stdlib.h>
+
+#define STB_IMAGE_IMPLEMENTATION
+#include "../include/stb_image.h"
+
+struct Tx_Tex Tx_Tex(const char *path)
+{
+    int width, height, n_channels;
+    uint8_t *data = stbi_load(path, &width, &height, &n_channels, 3);
+
+    if (n_channels < 3)
+        Err_crash("%d channel textures aren't supported.\n", n_channels);
+
+    isize_t n_texels = (isize_t)width * height;
+
+    struct Tx_Tex ret;
+    ret.texels = malloc(n_texels * sizeof(*ret.texels));
+    ret.width = width;
+    ret.height = height;
+
+    for (isize_t i = 0; i < n_texels; ++i) {
+        isize_t off = i * n_channels;
+        ret.texels[i] = ColorRGBA_no_a(data[off], data[off + 1], data[off + 2]);
+    }
+    free(data);
+
+    return ret;
+}
+
+void Tx_Tex_deinit(struct Tx_Tex *self)
+{
+    free(self->texels);
+}
+
+DEFINE_VECTORIMPL_FUNCS(Tx_TexVec, struct Tx_Tex)

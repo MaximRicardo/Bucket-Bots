@@ -1,7 +1,7 @@
 #include "r_def.h"
 
 int32_t R_scr_width = 320;
-int32_t R_scr_height = 320;
+int32_t R_scr_height = 200;
 
 int32_t R_scr_up_width = 1280;
 int32_t R_scr_up_height = 800;

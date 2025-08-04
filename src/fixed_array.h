@@ -32,7 +32,9 @@
 
 #define DECLARE_FARRAYIMPL_FUNCS(ArrayStruct, ElemType)                        \
     struct ArrayStruct ArrayStruct(isize_t size);                              \
-    void ArrayStruct##_deinit(struct ArrayStruct *self);                       \
+    /* free_func gets called on all elements before freeing the vector */      \
+    void ArrayStruct##_deinit(struct ArrayStruct *self,                        \
+                              void free_func(ElemType *));                     \
     struct ArrayStruct ArrayStruct##_back(struct ArrayStruct *self);           \
     struct ArrayStruct *ArrayStruct##_back_ptr(struct ArrayStruct *self);
 
@@ -46,8 +48,13 @@
     }
 
 #define DEFINE_FARRAYIMPL_DEINIT(ArrayStruct)                                  \
-    struct ArrayStruct ArrayStruct##_deinit(struct ArrayStruct *self)          \
+    struct ArrayStruct ArrayStruct##_deinit(struct ArrayStruct *self,          \
+                                            void free_func(ElemType *))        \
     {                                                                          \
+        if (free_func) {                                                       \
+            for (isize_t i = 0; i < self->size; ++i)                           \
+                free_func(&self->elems[i]);                                    \
+        }                                                                      \
         self->size = 0;                                                        \
         free(self->elems);                                                     \
     }

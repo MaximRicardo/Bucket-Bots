@@ -1,9 +1,11 @@
 #include "m_sector.h"
 #include "m_wall.h"
+#include "math_funcs.h"
 #include "p_player.h"
 #include "r_frame.h"
 #include "screen.h"
 #include "t_ticks.h"
+#include "tx_tex.h"
 #include "vec2.h"
 
 int main(int argc, char *argv[])
@@ -14,7 +16,11 @@ int main(int argc, char *argv[])
     struct Screen scr = Screen("Game");
     struct R_Frame frame = R_Frame();
 
-    struct P_Player player = P_Player(Vec3(0.f, 0.f, 0.f), 0.f);
+    struct P_Player player =
+        P_Player(Vec3(0.f, 0.f, 0.f), 0.f, Math_deg_2_rad(90.f));
+
+    struct Tx_TexVec texs;
+    struct Tx_Tex tex = Tx_Tex("../resources/img.png");
 
     struct M_Sector sector = M_Sector(-1.f, 1.f);
     M_WallVec_push_back(&sector.walls, M_Wall(Vec2(-1.f, 1.f), Vec2(1.f, 1.f)));
@@ -36,6 +42,7 @@ int main(int argc, char *argv[])
     }
 
     M_Sector_deinit(&sector);
+    Tx_Tex_deinit(&tex);
     R_Frame_deinit(&frame);
     Screen_deinit(&scr);
     return 0;

@@ -10,8 +10,10 @@
 #include "vec3.h"
 #include "vector.h"
 #include <assert.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
 // where a line intersects with the Y near plane
 static struct Vec2 line_near_intersection(struct Vec2 start, struct Vec2 end)
@@ -81,6 +83,7 @@ struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end)
     return ret;
 }
 
+// TODO: divide this into smaller functions
 void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
                    const struct P_Player *player, struct R_Frame *frame)
 {
@@ -96,13 +99,16 @@ void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
     if (!clip_wall_w_near(&start_cam, &end_cam))
         return;
 
+    float x_mult = 1.f / tanf(player->hfov / 2.f);
+    float y_mult = 1.f / tanf(player->vfov / 2.f);
+
     // cam space -> norm scr space
-    float start_x_nscr = start_cam.x / start_cam.y;
-    float end_x_nscr = end_cam.x / end_cam.y;
-    float start_bottom_nscr = bottom_cam / start_cam.y;
-    float start_top_nscr = top_cam / start_cam.y;
-    float end_bottom_nscr = bottom_cam / end_cam.y;
-    float end_top_nscr = top_cam / end_cam.y;
+    float start_x_nscr = start_cam.x * x_mult / start_cam.y;
+    float end_x_nscr = end_cam.x * x_mult / end_cam.y;
+    float start_bottom_nscr = bottom_cam * y_mult / start_cam.y;
+    float start_top_nscr = top_cam * y_mult / start_cam.y;
+    float end_bottom_nscr = bottom_cam * y_mult / end_cam.y;
+    float end_top_nscr = top_cam * y_mult / end_cam.y;
 
     // norm scr space -> scr space
     int32_t start_x = nscr_x_to_scr(start_x_nscr);

@@ -6,9 +6,12 @@ struct P_Player {
 
     struct Vec3 pos;
     float yaw;
+
+    float hfov;
+    float vfov;
 };
 
-struct P_Player P_Player(struct Vec3 pos, float yaw);
+struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov);
 
 void P_handle_input(struct P_Player *self, float delta_time);
 struct Vec2 P_forward_vec(struct P_Player *self);

@@ -51,15 +51,16 @@
 
 #define DECLARE_VECTORIMPL_FUNCS(VecStruct, ElemType)                          \
     struct VecStruct VecStruct(void);                                          \
-    void VecStruct##_deinit(struct VecStruct *self);                           \
+    /* free_func gets called on all elements before freeing the vector */      \
+    void VecStruct##_deinit(struct VecStruct *self, void free_func(ElemType)); \
     void VecStruct##_push_back(struct VecStruct *self, ElemType value);        \
     void VecStruct##_push_front(struct VecStruct *self, ElemType value);       \
     void VecStruct##_pop_back(struct VecStruct *self,                          \
-                              void free_func(ElemType));                       \
+                              void free_func(ElemType *));                     \
     ElemType VecStruct##_back(struct VecStruct *self);                         \
     ElemType *VecStruct##_back_ptr(struct VecStruct *self);                    \
     void VecStruct##_erase(struct VecStruct *self, isize_t erase_idx,          \
-                           void free_func(ElemType));                          \
+                           void free_func(ElemType *));                        \
     void VecStruct##_insert(struct VecStruct *self, isize_t insert_idx,        \
                             ElemType value);
 
@@ -75,8 +76,13 @@
 
 /* DOESN'T FREE ALL THE INDIVIDUAL ELEMENTS! */
 #define DEFINE_VECTORIMPL_DEINIT(VecStruct)                                    \
-    void VecStruct##_deinit(struct VecStruct *self)                            \
+    void VecStruct##_deinit(struct VecStruct *self,                            \
+                            void free_func(ElemType *))                        \
     {                                                                          \
+        if (free_func) {                                                       \
+            for (isize_t i = 0; i < self->size; ++i)                           \
+                free_func(&self->elems[i]);                                    \
+        }                                                                      \
         self->capacity = 0;                                                    \
         free(self->elems);                                                     \
     }
@@ -104,10 +110,10 @@
 /* optionally, free_func can be NULL, in which case no freeing is done */
 #define DEFINE_VECTORIMPL_POP_BACK(VecStruct, ElemType)                        \
     void VecStruct##_pop_back(struct VecStruct *self,                          \
-                              void free_func(ElemType))                        \
+                              void free_func(ElemType *))                      \
     {                                                                          \
         if (free_func)                                                         \
-            free_func(self->elems[self->size - 1]);                            \
+            free_func(&self->elems[self->size - 1]);                           \
         --self->size;                                                          \
     }
 
@@ -125,11 +131,11 @@
 
 #define DEFINE_VECTORIMPL_ERASE(VecStruct, ElemType)                           \
     void VecStruct##_erase(struct VecStruct *self, isize_t erase_idx,          \
-                           void free_func(ElemType))                           \
+                           void free_func(ElemType *))                         \
     {                                                                          \
         isize_t i;                                                             \
         if (free_func)                                                         \
-            free_func(self->elems[(erase_idx)]);                               \
+            free_func(&self->elems[(erase_idx)]);                              \
         for (i = erase_idx; self->size > 1 && i < self->size - 1; ++i) {       \
             self->elems[i] = self->elems[i + 1];                               \
         }                                                                      \

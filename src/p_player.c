@@ -1,13 +1,16 @@
 #include "p_player.h"
+#include "math_fov.h"
 #include "p_input.h"
 #include "vec2.h"
 #include "vec3.h"
 
-struct P_Player P_Player(struct Vec3 pos, float yaw)
+struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov)
 {
     struct P_Player ret;
     ret.pos = pos;
     ret.yaw = yaw;
+    ret.hfov = hfov;
+    ret.vfov = Math_hfov_to_v(hfov);
     return ret;
 }
 
