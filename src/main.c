@@ -1,3 +1,4 @@
+#include "isize.h"
 #include "m_sector.h"
 #include "m_wall.h"
 #include "math_funcs.h"
@@ -8,6 +9,7 @@
 #include "tx_tex.h"
 #include "vec2.h"
 #include <stdint.h>
+#include <stdio.h>
 
 int main(int argc, char *argv[])
 {
@@ -22,11 +24,33 @@ int main(int argc, char *argv[])
 
     struct Tx_TexVec texs = Tx_TexVec();
     Tx_TexVec_push_back(&texs, Tx_Tex("../resources/img.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex("../resources/floor.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex("../resources/ceiling.png"));
 
-    struct M_Sector sector = M_Sector(-0.5f, 1.f, 0, 0);
+    struct M_Sector sector = M_Sector(-0.5f, 1.f, 1, 2);
     M_WallVec_push_back(&sector.walls,
                         M_Wall(Vec2(-1.f, 1.f), Vec2(1.f, 1.f), 0,
-                               Vec2(0.f, 0.f), Vec2(2.f, 1.5f)));
+                               Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
+    M_WallVec_push_back(&sector.walls, M_Wall(Vec2(1.f, 1.f), Vec2(2.f, 0.f), 0,
+                                              Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
+    M_WallVec_push_back(&sector.walls,
+                        M_Wall(Vec2(2.f, 0.f), Vec2(2.f, -1.f), 0,
+                               Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
+    M_WallVec_push_back(&sector.walls,
+                        M_Wall(Vec2(2.f, -1.f), Vec2(1.f, -2.f), 0,
+                               Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
+    M_WallVec_push_back(&sector.walls,
+                        M_Wall(Vec2(1.f, -2.f), Vec2(-1.f, -2.f), 0,
+                               Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
+    M_WallVec_push_back(&sector.walls,
+                        M_Wall(Vec2(-1.f, -2.f), Vec2(-2.f, -1.f), 0,
+                               Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
+    M_WallVec_push_back(&sector.walls,
+                        M_Wall(Vec2(-2.f, -1.f), Vec2(-2.f, 1.f), 0,
+                               Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
+    M_WallVec_push_back(&sector.walls,
+                        M_Wall(Vec2(-2.f, 1.f), Vec2(-1.f, 1.f), 0,
+                               Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
 
     long long prev_time = T_get_ms_tick();
     while (!Scr_should_close(&scr)) {
@@ -35,12 +59,16 @@ int main(int argc, char *argv[])
             continue;
         prev_time = T_get_ms_tick();
 
+        printf("fps = %f\n", 1.f / delta_time);
+
         R_clear_frame(&frame);
 
         P_handle_input(&player, delta_time);
 
-        M_render_wall(&sector.walls.elems[0], &sector, &player, &frame,
-                      texs.elems);
+        for (isize_t i = 0; i < sector.walls.size; ++i) {
+            M_render_wall(&sector.walls.elems[i], &sector, &player, &frame,
+                          texs.elems);
+        }
 
         Scr_update(&scr, frame.pixels);
     }
