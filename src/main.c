@@ -1,4 +1,5 @@
 #include "isize.h"
+#include "m_load.h"
 #include "m_sector.h"
 #include "m_wall.h"
 #include "math_funcs.h"
@@ -7,7 +8,7 @@
 #include "screen.h"
 #include "t_ticks.h"
 #include "tx_tex.h"
-#include "vec2.h"
+#include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
 
@@ -23,10 +24,10 @@ int main(int argc, char *argv[])
         P_Player(Vec3(0.f, 0.f, 0.f), 0.f, Math_deg_2_rad(90.f));
 
     struct Tx_TexVec texs = Tx_TexVec();
-    Tx_TexVec_push_back(&texs, Tx_Tex("../resources/img.png"));
-    Tx_TexVec_push_back(&texs, Tx_Tex("../resources/floor.png"));
-    Tx_TexVec_push_back(&texs, Tx_Tex("../resources/ceiling.png"));
+    struct M_SectorVec sects = M_SectorVec();
+    M_load("../resources/testmap.txt", &sects, &texs);
 
+    /*
     struct M_Sector sector = M_Sector(-0.5f, 1.f, 1, 2);
     M_WallVec_push_back(&sector.walls,
                         M_Wall(Vec2(-1.f, 1.f), Vec2(1.f, 1.f), 0,
@@ -51,6 +52,7 @@ int main(int argc, char *argv[])
     M_WallVec_push_back(&sector.walls,
                         M_Wall(Vec2(-2.f, 1.f), Vec2(-1.f, 1.f), 0,
                                Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
+                               */
 
     long long prev_time = T_get_ms_tick();
     while (!Scr_should_close(&scr)) {
@@ -59,21 +61,22 @@ int main(int argc, char *argv[])
             continue;
         prev_time = T_get_ms_tick();
 
-        printf("fps = %f\n", 1.f / delta_time);
-
         R_clear_frame(&frame);
 
         P_handle_input(&player, delta_time);
 
-        for (isize_t i = 0; i < sector.walls.size; ++i) {
-            M_render_wall(&sector.walls.elems[i], &sector, &player, &frame,
-                          texs.elems);
+        for (isize_t i = 0; i < sects.size; ++i) {
+            struct M_Sector *sect = &sects.elems[i];
+            for (isize_t j = 0; j < sect->walls.size; ++j) {
+                M_render_wall(&sect->walls.elems[j], sect, &player, &frame,
+                              texs.elems);
+            }
         }
 
         Scr_update(&scr, frame.pixels);
     }
 
-    M_Sector_deinit(&sector);
+    M_SectorVec_deinit(&sects, M_Sector_deinit);
     Tx_TexVec_deinit(&texs, Tx_Tex_deinit);
     R_Frame_deinit(&frame);
     Screen_deinit(&scr);

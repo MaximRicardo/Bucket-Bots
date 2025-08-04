@@ -1,6 +1,7 @@
 #include "err_funcs.h"
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 void Err_crash(const char *restrict fmt, ...)
 {
@@ -11,4 +12,6 @@ void Err_crash(const char *restrict fmt, ...)
     vprintf(fmt, args);
 
     va_end(args);
+
+    exit(1);
 }

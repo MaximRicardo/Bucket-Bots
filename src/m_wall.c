@@ -13,6 +13,7 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
 // where a line intersects with the Y near plane
 static struct Vec2 line_near_intersection(struct Vec2 start, struct Vec2 end,
@@ -79,6 +80,9 @@ static struct Vec3 flat_coords_to_world_coords(float flat_height,
 {
     // works by casting a ray from the camera to the flat.
 
+    if (scr_pos.y == R_scr_height / 2)
+        return Vec3(0.f, 0.f, 0.f);
+
     float x_mult = tanf(camera->hfov / 2.f);
     float y_mult = tanf(camera->vfov / 2.f);
 
@@ -138,7 +142,7 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
     float tex_y = wall->tex_offset.y / wall->tex_scale.y;
     // formula fresh from my ass
     float n_tex_repeats = height_cam / wall->tex_scale.y;
-    float tex_y_inc = n_tex_repeats / height;
+    float tex_y_inc = height == 0 ? 0 : n_tex_repeats / height;
     if (!wall->start_tex_at_top) {
         tex_y += tex_y_inc * height;
         tex_y_inc *= -1.f;
@@ -156,8 +160,9 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
 
         struct Vec2i phys_tex_p =
             Tx_norm_to_phys(tex, Vec2(tex_x, tiled_tex_y));
+        assert(phys_tex_p.x >= 0 && phys_tex_p.x < tex->width);
+        assert(phys_tex_p.y >= 0 && phys_tex_p.y < tex->height);
         isize_t txl_idx = Idx_2d_to_1d(phys_tex_p, tex->width);
-        assert(txl_idx < Tx_n_texels(tex) && txl_idx >= 0);
 
         isize_t idx = Idx_2d_to_1d(Vec2i(x, y), R_scr_width);
         assert(idx < R_n_pixels() && idx >= 0);
