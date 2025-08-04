@@ -7,6 +7,7 @@
 #include "screen.h"
 #include "t_ticks.h"
 #include "tx_tex.h"
+#include "vec3.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -65,6 +66,11 @@ int main(int argc, char *argv[])
         prev_time = T_get_ms_tick();
 
         R_clear_frame(&frame);
+
+        struct M_Sector *player_sect =
+            R_get_point_sector(&bsp, Vec3_to_Vec2(player.pos));
+        player.pos.z = player_sect->bottom + 1.5f;
+        printf("player z = %f\n", player.pos.z);
 
         P_handle_input(&player, delta_time);
 

@@ -110,6 +110,11 @@ static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
         return;
 
     for (int32_t y = top; y <= bottom; ++y) {
+        if (y < 0)
+            continue;
+        else if (y >= R_scr_height)
+            break;
+
         struct Vec3 wrld_pos =
             flat_coords_to_world_coords(flat_height, camera, Vec2i(x, y));
 

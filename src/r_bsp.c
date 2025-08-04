@@ -164,3 +164,22 @@ isize_t R_highest_depth(const struct R_BSP *self)
 
     return highest_node_depth(self->root, 0);
 }
+
+static struct M_Sector *get_point_sector(const struct R_BSPNode *node,
+                                         struct Vec2 p)
+{
+    bool p_behind = Math_point_behind(&node->plane, p);
+
+    const struct R_BSPNode *next = p_behind ? node->behind : node->infront;
+
+    if (next)
+        return get_point_sector(next, p);
+    else
+        return node->walls.elems[0].parent;
+}
+
+struct M_Sector *R_get_point_sector(const struct R_BSP *bsp, struct Vec2 p)
+{
+    assert(bsp->root);
+    return get_point_sector(bsp->root, p);
+}

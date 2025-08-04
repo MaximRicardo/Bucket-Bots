@@ -33,3 +33,4 @@ void R_BSP_deinit(struct R_BSP *self);
 void R_render_bsp(const struct R_BSP *self, const struct P_Player *player,
                   struct R_Frame *frame, const struct Tx_TexVec *texs);
 isize_t R_highest_depth(const struct R_BSP *self);
+struct M_Sector *R_get_point_sector(const struct R_BSP *bsp, struct Vec2 p);
