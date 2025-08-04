@@ -6,6 +6,7 @@
 #include "tx_tex.h"
 #include "vec2.h"
 #include "vector.h"
+#include <stdbool.h>
 
 struct M_Sector;
 
@@ -15,6 +16,8 @@ struct M_Wall {
     struct Vec2 end;
 
     isize_t tex;
+
+    bool start_tex_at_top; // defaults to false
 };
 
 struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end, isize_t tex);

@@ -63,11 +63,19 @@ static float nscr_y_to_scr(float y)
     return (1.f - y) * R_scr_height / 2.f;
 }
 
-static void render_column(int32_t x, int32_t bottom, int32_t top, float tex_x,
-                          const struct Tx_Tex *tex, struct R_Frame *frame)
+// wall is the wall the column belongs to.
+static void render_column(int32_t x, int32_t bottom, int32_t top,
+                          float bottom_cam, float top_cam, float tex_x,
+                          const struct Tx_Tex *tex, const struct M_Wall *wall,
+                          struct R_Frame *frame)
 {
     if (x < 0 || x >= R_scr_width)
         return;
+
+    float height_cam = top_cam - bottom_cam;
+
+    float tex_y_offset = wall->start_tex_at_top ? 0.f : fmodf(height_cam, 1.f);
+    printf("y offset = %f\n", tex_y_offset);
 
     for (int32_t y = top; y <= bottom; ++y) {
         if (y < 0)
@@ -76,7 +84,7 @@ static void render_column(int32_t x, int32_t bottom, int32_t top, float tex_x,
             break;
 
         float t = (float)(y - top) / MATH_MAX(bottom - top, 1);
-        float tex_y = fmodf(t, 1.f);
+        float tex_y = fmodf(height_cam * t + tex_y_offset, 1.f);
         struct Vec2i phys_tex_p = Tx_norm_to_phys(tex, Vec2(tex_x, tex_y));
         isize_t txl_idx = Idx_2d_to_1d(phys_tex_p, tex->width);
         assert(txl_idx < Tx_n_texels(tex));
@@ -96,6 +104,7 @@ struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end, isize_t tex)
     ret.start = start;
     ret.end = end;
     ret.tex = tex;
+    ret.start_tex_at_top = false;
     return ret;
 }
 
@@ -148,7 +157,8 @@ void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
             Math_mix(start_tex_x / start_cam.y, end_tex_x / end_cam.y, t) *
                 depth,
             1.f);
-        render_column(x, col_bottom, col_top, tex_x, &texs[wall->tex], frame);
+        render_column(x, col_bottom, col_top, bottom_cam, top_cam, tex_x,
+                      &texs[wall->tex], wall, frame);
     }
 }
 

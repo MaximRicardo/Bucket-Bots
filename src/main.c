@@ -1,17 +1,13 @@
-#include "idx_index.h"
-#include "isize.h"
 #include "m_sector.h"
 #include "m_wall.h"
 #include "math_funcs.h"
 #include "p_player.h"
-#include "r_def.h"
 #include "r_frame.h"
 #include "screen.h"
 #include "t_ticks.h"
 #include "tx_tex.h"
 #include "vec2.h"
 #include <stdint.h>
-#include <stdio.h>
 
 int main(int argc, char *argv[])
 {
@@ -27,7 +23,7 @@ int main(int argc, char *argv[])
     struct Tx_TexVec texs = Tx_TexVec();
     Tx_TexVec_push_back(&texs, Tx_Tex("../resources/img.png"));
 
-    struct M_Sector sector = M_Sector(-1.f, 1.f, 0, 0);
+    struct M_Sector sector = M_Sector(-0.5f, 1.f, 0, 0);
     M_WallVec_push_back(&sector.walls,
                         M_Wall(Vec2(-1.f, 1.f), Vec2(1.f, 1.f), 0));
 
