@@ -38,4 +38,16 @@ void Tx_Tex_deinit(struct Tx_Tex *self)
     free(self->texels);
 }
 
+struct Vec2i Tx_norm_to_phys(const struct Tx_Tex *self,
+                             struct Vec2 norm_texel_pos)
+{
+    return Vec2i(norm_texel_pos.x * (self->width - 1),
+                 norm_texel_pos.y * (self->height - 1));
+}
+
+isize_t Tx_n_texels(const struct Tx_Tex *self)
+{
+    return (isize_t)self->width * self->height;
+}
+
 DEFINE_VECTORIMPL_FUNCS(Tx_TexVec, struct Tx_Tex)

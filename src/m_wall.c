@@ -1,11 +1,11 @@
 #include "m_wall.h"
-#include "color.h"
 #include "idx_index.h"
 #include "isize.h"
 #include "m_sector.h"
 #include "math_funcs.h"
 #include "r_def.h"
 #include "r_frame.h"
+#include "tx_tex.h"
 #include "vec2.h"
 #include "vec3.h"
 #include "vector.h"
@@ -13,22 +13,25 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
 // where a line intersects with the Y near plane
-static struct Vec2 line_near_intersection(struct Vec2 start, struct Vec2 end)
+static struct Vec2 line_near_intersection(struct Vec2 start, struct Vec2 end,
+                                          float *t)
 {
     struct Vec2 p_normal = Vec2(0.f, 1.f);
     float d = R_y_near;
 
     float ad = Vec2_dot(start, p_normal);
     float bd = Vec2_dot(end, p_normal);
-    float t = (d - ad) / (bd - ad);
+    *t = (d - ad) / (bd - ad);
     struct Vec2 line_dir = Vec2_sub(end, start);
-    return Vec2_add(start, Vec2_mul(line_dir, t));
+    return Vec2_add(start, Vec2_mul(line_dir, *t));
 }
 
 // returns false is the entire wall is behind the near clipping plane
-static bool clip_wall_w_near(struct Vec2 *start, struct Vec2 *end)
+static bool clip_wall_w_near(struct Vec2 *start, struct Vec2 *end,
+                             float *start_tex_x)
 {
     bool start_behind = start->y < R_y_near;
     bool end_behind = end->y < R_y_near;
@@ -36,10 +39,14 @@ static bool clip_wall_w_near(struct Vec2 *start, struct Vec2 *end)
     if (start_behind && end_behind)
         return false;
 
-    if (start_behind)
-        *start = line_near_intersection(*start, *end);
-    else if (end_behind)
-        *end = line_near_intersection(*start, *end);
+    if (start_behind) {
+        float t;
+        *start = line_near_intersection(*start, *end, &t);
+        *start_tex_x += t;
+    } else if (end_behind) {
+        float t;
+        *end = line_near_intersection(*start, *end, &t);
+    }
 
     return true;
 }
@@ -55,8 +62,8 @@ static float nscr_y_to_scr(float y)
     return (1.f - y) * R_scr_height / 2.f;
 }
 
-static void render_column(int32_t x, int32_t bottom, int32_t top,
-                          struct ColorRGBA color, struct R_Frame *frame)
+static void render_column(int32_t x, int32_t bottom, int32_t top, float tex_x,
+                          const struct Tx_Tex *tex, struct R_Frame *frame)
 {
     if (x < 0 || x >= R_scr_width)
         return;
@@ -67,18 +74,27 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
         else if (y >= R_scr_height)
             break;
 
+        float t = (float)(y - top) / MATH_MAX(bottom - top, 1);
+        float tex_y = fmodf(t, 1.f);
+        struct Vec2i phys_tex_p = Tx_norm_to_phys(tex, Vec2(tex_x, tex_y));
+        isize_t txl_idx = Idx_2d_to_1d(phys_tex_p, tex->width);
+        assert(txl_idx < Tx_n_texels(tex));
+        assert(txl_idx >= 0);
+
         isize_t idx = Idx_2d_to_1d(Vec2i(x, y), R_scr_width);
         assert(idx < R_n_pixels());
+        assert(idx >= 0);
 
-        frame->pixels[idx] = color;
+        frame->pixels[idx] = tex->texels[txl_idx];
     }
 }
 
-struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end)
+struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end, isize_t tex)
 {
     struct M_Wall ret;
     ret.start = start;
     ret.end = end;
+    ret.tex = tex;
     return ret;
 }
 
@@ -87,10 +103,9 @@ void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
                    const struct P_Player *player, struct R_Frame *frame,
                    const struct Tx_Tex *texs)
 {
-    // TODO: bruh
-    (void)texs;
-
     struct Vec2 ppos_2d = Vec3_to_Vec2(player->pos);
+
+    float start_tex_x = 0.f;
 
     // world space -> cam space
     struct Vec2 start_cam =
@@ -99,8 +114,10 @@ void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
         Vec2_rotate(Vec2_sub(wall->end, ppos_2d), player->yaw);
     float bottom_cam = parent->bottom - player->pos.z;
     float top_cam = parent->top - player->pos.z;
-    if (!clip_wall_w_near(&start_cam, &end_cam))
+    if (!clip_wall_w_near(&start_cam, &end_cam, &start_tex_x))
         return;
+
+    float end_tex_x = start_tex_x + Vec2_dist(end_cam, start_cam);
 
     float x_mult = 1.f / tanf(player->hfov / 2.f);
     float y_mult = 1.f / tanf(player->vfov / 2.f);
@@ -123,9 +140,14 @@ void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
 
     for (int32_t x = start_x; x <= end_x; ++x) {
         float t = (float)(x - start_x) / MATH_MAX(end_x - start_x, 1);
+        float depth = 1.f / Math_mix(1.f / start_cam.y, 1.f / end_cam.y, t);
         int32_t col_bottom = Math_mix(start_bottom, end_bottom, t);
         int32_t col_top = Math_mix(start_top, end_top, t);
-        render_column(x, col_bottom, col_top, ColorRGBA_no_a(255, 0, 0), frame);
+        float tex_x = fmodf(
+            Math_mix(start_tex_x / start_cam.y, end_tex_x / end_cam.y, t) *
+                depth,
+            1.f);
+        render_column(x, col_bottom, col_top, tex_x, &texs[wall->tex], frame);
     }
 }
 
