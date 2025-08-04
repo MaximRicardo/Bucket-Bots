@@ -85,10 +85,11 @@ void R_insert_wall(struct R_BSPNode *self, const struct M_Wall *wall)
 static void render_node_walls(const struct R_BSPNode *self,
                               const struct P_Player *player,
                               struct R_Frame *frame,
-                              const struct Tx_TexVec *texs)
+                              const struct Tx_TexVec *texs,
+                              const struct R_BSP *tree)
 {
     for (isize_t i = 0; i < self->walls.size; ++i) {
-        M_render_wall(&self->walls.elems[i], player, frame, texs->elems);
+        M_render_wall(&self->walls.elems[i], player, frame, texs->elems, tree);
     }
 }
 
@@ -97,7 +98,7 @@ static void render_node_walls(const struct R_BSPNode *self,
 //        the tree is generated.
 void R_render_bsp_node(const struct R_BSPNode *self,
                        const struct P_Player *player, struct R_Frame *frame,
-                       const struct Tx_TexVec *texs)
+                       const struct Tx_TexVec *texs, const struct R_BSP *tree)
 {
     bool player_behind =
         Math_point_behind(&self->plane, Vec3_to_Vec2(player->pos));
@@ -108,10 +109,10 @@ void R_render_bsp_node(const struct R_BSPNode *self,
     const struct R_BSPNode *last = player_behind ? self->infront : self->behind;
 
     if (first)
-        R_render_bsp_node(first, player, frame, texs);
-    render_node_walls(self, player, frame, texs);
+        R_render_bsp_node(first, player, frame, texs, tree);
+    render_node_walls(self, player, frame, texs, tree);
     if (last)
-        R_render_bsp_node(last, player, frame, texs);
+        R_render_bsp_node(last, player, frame, texs, tree);
 }
 
 struct R_BSP R_BSP(struct M_SectorVec *sects) {
@@ -144,7 +145,7 @@ void R_render_bsp(const struct R_BSP *self, const struct P_Player *player,
 {
     assert(self->root);
 
-    R_render_bsp_node(self->root, player, frame, texs);
+    R_render_bsp_node(self->root, player, frame, texs, self);
 }
 
 static isize_t highest_node_depth(const struct R_BSPNode *self,

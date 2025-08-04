@@ -2,6 +2,8 @@
 #include "m_wall.h"
 #include "math_funcs.h"
 #include "vec2.h"
+#include "vec3.h"
+#include <math.h>
 
 static void swap_walls(struct M_Wall *a, struct M_Wall *b)
 {
@@ -25,6 +27,13 @@ struct Math_Plane Math_wall_plane(const struct M_Wall *wall)
     struct Vec2 normal = Vec2_normalize(Vec2(diff.y, -diff.x));
     float d = Vec2_dot(normal, wall->start);
 
+    return Math_Plane(normal, d);
+}
+
+struct Math_Plane Math_player_plane(const struct P_Player *player)
+{
+    struct Vec2 normal = P_forward_vec(player);
+    float d = Vec2_dot(normal, Vec3_to_Vec2(player->pos));
     return Math_Plane(normal, d);
 }
 
@@ -86,10 +95,10 @@ enum Math_SplitRet Math_split_wall(const struct M_Wall *self,
         float dist = Vec2_dist(p, self->start);
 
         *infront = M_Wall(self->start, p, self->tex, self->tex_offset,
-                          self->tex_scale, self->parent);
+                          self->tex_scale, self->is_portal, self->parent);
         *behind = M_Wall(p, self->end, self->tex,
                          Vec2_add(self->tex_offset, Vec2(dist, 0.f)),
-                         self->tex_scale, self->parent);
+                         self->tex_scale, self->is_portal, self->parent);
 
         if (!start_infront)
             swap_walls(infront, behind);
@@ -111,4 +120,10 @@ bool Math_planes_coincident(const struct Math_Plane *a,
 struct Math_Plane Math_flip_plane(const struct Math_Plane *self)
 {
     return Math_Plane(Vec2_mul(self->normal, -1.f), -self->d);
+}
+
+float Math_perp_dist(const struct Math_Plane *self, struct Vec2 p)
+{
+    float p_d = Vec2_dot(self->normal, p);
+    return fabsf(p_d - self->d);
 }

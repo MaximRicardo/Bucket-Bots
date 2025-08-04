@@ -1,5 +1,6 @@
 #pragma once
 
+#include "p_player.h"
 #include "vec2.h"
 #include <stdbool.h>
 
@@ -24,6 +25,7 @@ struct Math_Plane Math_Plane(struct Vec2 normal, float d);
 // backface culling. a point in the direction of the normal will see the start
 // point of the wall as the wall's left edge
 struct Math_Plane Math_wall_plane(const struct M_Wall *wall);
+struct Math_Plane Math_player_plane(const struct P_Player *player);
 // NOTE: ASSUMES THERE IS AN INTERSECTION
 struct Vec2 Math_line_plane_intersection(const struct Math_Plane *self,
                                          struct Vec2 start, struct Vec2 end,
@@ -40,3 +42,4 @@ enum Math_SplitRet Math_split_wall(const struct M_Wall *self,
 bool Math_planes_coincident(const struct Math_Plane *a,
                             const struct Math_Plane *b, float epsilon);
 struct Math_Plane Math_flip_plane(const struct Math_Plane *self);
+float Math_perp_dist(const struct Math_Plane *self, struct Vec2 p);

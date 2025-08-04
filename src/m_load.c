@@ -105,16 +105,17 @@ static void read_sector(struct M_SectorVec *sects)
             sscanf(line, "%" ISIZE_FMT, &n_walls);
         } else if (n >= 5) {
             struct Vec2 start, end;
-            int is_portal, render_portal_wall; // unused
+            int is_portal;
             isize_t tex;
-            int tex_stretches_hor, tex_stretches_ver; // unused
+            // these are unused
+            int render_portal_wall, tex_stretches_hor, tex_stretches_ver;
             sscanf(line, "%f %f %f %f %d %d %" ISIZE_FMT " %d %d", &start.x,
                    &start.y, &end.x, &end.y, &is_portal, &render_portal_wall,
                    &tex, &tex_stretches_hor, &tex_stretches_ver);
             // the wall parents will be set later
-            M_WallVec_push_back(
-                &new.walls,
-                M_Wall(start, end, tex, Vec2(0.f, 0.f), Vec2(1.f, 1.f), NULL));
+            M_WallVec_push_back(&new.walls,
+                                M_Wall(start, end, tex, Vec2(0.f, 0.f),
+                                       Vec2(1.f, 1.f), is_portal, NULL));
         }
 
         ++n;

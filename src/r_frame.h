@@ -5,6 +5,7 @@
 struct R_Frame {
 
     struct ColorRGBA *pixels;
+    float *px_depths;   // one value for each pixel of the screen
     float *clmn_depths; // one value for each column of the screen
 };
 

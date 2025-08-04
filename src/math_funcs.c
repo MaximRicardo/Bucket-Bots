@@ -21,3 +21,13 @@ float Math_approx_eq(float x, float y, float epsilon)
 {
     return fabsf(x - y) < epsilon;
 }
+
+float Math_norm_dist(float start, float end, float x)
+{
+    float min = MATH_MIN(start, end);
+    float max = MATH_MAX(start, end);
+    float t = (x - min) / (max - min);
+    if (start > end)
+        t = 1.f - t;
+    return t;
+}

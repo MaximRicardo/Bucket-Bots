@@ -37,13 +37,13 @@ void P_handle_input(struct P_Player *self, float delta_time)
         self->yaw += rot_dist;
 }
 
-struct Vec2 P_forward_vec(struct P_Player *self)
+struct Vec2 P_forward_vec(const struct P_Player *self)
 {
     struct Vec2 v = (struct Vec2){.x = 0.f, .y = 1.f};
     return Vec2_rotate(v, -self->yaw);
 }
 
-struct Vec2 P_right_vec(struct P_Player *self)
+struct Vec2 P_right_vec(const struct P_Player *self)
 {
     struct Vec2 v = (struct Vec2){.x = 1.f, .y = 0.f};
     return Vec2_rotate(v, -self->yaw);

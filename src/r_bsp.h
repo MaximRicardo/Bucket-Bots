@@ -21,7 +21,7 @@ void R_BSPNode_deinit(struct R_BSPNode *self);
 void R_insert_wall(struct R_BSPNode *self, const struct M_Wall *wall);
 void R_render_bsp_node(const struct R_BSPNode *self,
                        const struct P_Player *player, struct R_Frame *frame,
-                       const struct Tx_TexVec *texs);
+                       const struct Tx_TexVec *texs, const struct R_BSP *tree);
 
 struct R_BSP {
 

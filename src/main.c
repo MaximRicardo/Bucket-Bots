@@ -70,7 +70,6 @@ int main(int argc, char *argv[])
         struct M_Sector *player_sect =
             R_get_point_sector(&bsp, Vec3_to_Vec2(player.pos));
         player.pos.z = player_sect->bottom + 1.5f;
-        printf("player z = %f\n", player.pos.z);
 
         P_handle_input(&player, delta_time);
 

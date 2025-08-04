@@ -3,6 +3,8 @@
 #include "isize.h"
 #include "m_sector.h"
 #include "math_funcs.h"
+#include "math_plane.h"
+#include "r_bsp.h"
 #include "r_def.h"
 #include "r_frame.h"
 #include "tx_tex.h"
@@ -14,6 +16,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+
+#define PORTAL_WIDTH_EPSILON 0.01f
 
 // where a line intersects with the Y near plane
 static struct Vec2 line_near_intersection(struct Vec2 start, struct Vec2 end,
@@ -109,6 +113,8 @@ static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
     if (x < 0 || x >= R_scr_width)
         return;
 
+    struct Math_Plane cam_p = Math_player_plane(camera);
+
     for (int32_t y = top; y <= bottom; ++y) {
         if (y < 0)
             continue;
@@ -117,6 +123,7 @@ static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
 
         struct Vec3 wrld_pos =
             flat_coords_to_world_coords(flat_height, camera, Vec2i(x, y));
+        float depth = Math_perp_dist(&cam_p, Vec3_to_Vec2(wrld_pos));
 
         struct Vec2 tex_p =
             Vec2(fabs(fmodf(wrld_pos.x, 1.f)), fabs(fmodf(wrld_pos.y, 1.f)));
@@ -127,6 +134,9 @@ static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
         isize_t idx = Idx_2d_to_1d(Vec2i(x, y), R_scr_width);
         assert(idx < R_n_pixels() && idx >= 0);
 
+        if (frame->px_depths[idx] <= depth)
+            continue;
+        frame->px_depths[idx] = depth;
         frame->pixels[idx] = tex->texels[txl_idx];
     }
 }
@@ -135,7 +145,7 @@ static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
 static void render_column(int32_t x, int32_t bottom, int32_t top,
                           float bottom_cam, float top_cam, float tex_x,
                           const struct Tx_Tex *tex, const struct M_Wall *wall,
-                          struct R_Frame *frame)
+                          struct R_Frame *frame, float depth)
 {
     if (bottom < top)
         return;
@@ -162,24 +172,65 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
 
         float tiled_tex_y = fmodf(tex_y, 1.f);
         if (!wall->start_tex_at_top)
-            tiled_tex_y = 1.f - tiled_tex_y;
+            tiled_tex_y = fmodf(1.f - tiled_tex_y, 1.f);
 
         struct Vec2i phys_tex_p =
             Tx_norm_to_phys(tex, Vec2(tex_x, tiled_tex_y));
-        assert(phys_tex_p.x >= 0 && phys_tex_p.x < tex->width);
         assert(phys_tex_p.y >= 0 && phys_tex_p.y < tex->height);
         isize_t txl_idx = Idx_2d_to_1d(phys_tex_p, tex->width);
 
         isize_t idx = Idx_2d_to_1d(Vec2i(x, y), R_scr_width);
         assert(idx < R_n_pixels() && idx >= 0);
-
+        if (frame->px_depths[idx] <= depth)
+            continue;
+        frame->px_depths[idx] = depth;
         frame->pixels[idx] = tex->texels[txl_idx];
     }
 }
 
+static void render_portal_column(int32_t x, int32_t bottom, int32_t top,
+                                 float bottom_cam, float top_cam, float tex_x,
+                                 const struct Tx_Tex *tex,
+                                 const struct M_Wall *wall,
+                                 struct R_Frame *frame, const struct R_BSP *bsp,
+                                 const struct P_Player *cam, float depth)
+{
+    if (bottom == top)
+        return;
+
+    const struct M_Sector *dest = M_portal_dest(wall, bsp);
+
+    float dest_bottom_cam = dest->bottom - cam->pos.z;
+    float dest_top_cam = dest->top - cam->pos.z;
+
+    // int to float casts! avert your eyes!
+    int32_t dest_bottom = Math_mix(
+        top, bottom, Math_norm_dist(top_cam, bottom_cam, dest_bottom_cam));
+    int32_t dest_top = Math_mix(
+        top, bottom, Math_norm_dist(top_cam, bottom_cam, dest_top_cam));
+
+    /*
+    printf("top section = %d->%d\n", top, dest_top);
+    printf("top section cam = %f->%f\n", top_cam, dest_top_cam);
+    printf("norm top dist = %f\n",
+           Math_norm_dist(top_cam, bottom_cam, dest_top_cam));
+    printf("bottom section = %d->%d\n", bottom, dest_bottom);
+    printf("bottom section cam = %f->%f\n", bottom_cam, dest_bottom_cam);
+    printf("norm bottom dist = %f\n",
+           Math_norm_dist(top_cam, bottom_cam, dest_bottom_cam));
+    */
+
+    if (dest_top >= top)
+        render_column(x, dest_top, top, dest_top_cam, top_cam, tex_x, tex, wall,
+                      frame, depth);
+    if (dest_bottom <= bottom)
+        render_column(x, bottom, dest_bottom, dest_top_cam, top_cam, tex_x, tex,
+                      wall, frame, depth);
+}
+
 struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end, isize_t tex,
                      struct Vec2 tex_offset, struct Vec2 tex_scale,
-                     struct M_Sector *parent)
+                     bool is_portal, struct M_Sector *parent)
 {
     struct M_Wall ret;
     ret.start = start;
@@ -188,13 +239,15 @@ struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end, isize_t tex,
     ret.tex_offset = tex_offset;
     ret.tex_scale = tex_scale;
     ret.start_tex_at_top = false;
+    ret.is_portal = is_portal;
     ret.parent = parent;
     return ret;
 }
 
-// TODO: divide this into smaller functions
+// TODO: divide this into smaller functions this function is hella long
 void M_render_wall(const struct M_Wall *wall, const struct P_Player *player,
-                   struct R_Frame *frame, const struct Tx_Tex *texs)
+                   struct R_Frame *frame, const struct Tx_Tex *texs,
+                   const struct R_BSP *bsp)
 {
     struct Vec2 ppos_2d = Vec3_to_Vec2(player->pos);
 
@@ -243,7 +296,8 @@ void M_render_wall(const struct M_Wall *wall, const struct P_Player *player,
 
         if (frame->clmn_depths[x] <= depth)
             continue;
-        frame->clmn_depths[x] = depth;
+        if (!wall->is_portal)
+            frame->clmn_depths[x] = depth;
 
         int32_t col_bottom = Math_mix(start_bottom, end_bottom, t);
         int32_t col_top = Math_mix(start_top, end_top, t);
@@ -253,8 +307,15 @@ void M_render_wall(const struct M_Wall *wall, const struct P_Player *player,
              wall->tex_offset.x) /
                 wall->tex_scale.x,
             1.f);
-        render_column(x, col_bottom, col_top, bottom_cam, top_cam, tex_x,
-                      &texs[wall->tex], wall, frame);
+
+        if (wall->is_portal)
+            render_portal_column(x, col_bottom, col_top, bottom_cam, top_cam,
+                                 tex_x, &texs[wall->tex], wall, frame, bsp,
+                                 player, depth);
+        else
+            render_column(x, col_bottom, col_top, bottom_cam, top_cam, tex_x,
+                          &texs[wall->tex], wall, frame, depth);
+
         if (col_top - 1 >= 0)
             render_flat_column(x, col_top - 1, 0, frame, player,
                                wall->parent->top,
@@ -264,6 +325,20 @@ void M_render_wall(const struct M_Wall *wall, const struct P_Player *player,
                                player, wall->parent->bottom,
                                &texs[wall->parent->floor_tex]);
     }
+}
+
+struct Vec2 M_wall_center(const struct M_Wall *self)
+{
+    return Vec2_mix(self->start, self->end, 0.5f);
+}
+
+struct M_Sector *M_portal_dest(const struct M_Wall *self,
+                               const struct R_BSP *bsp)
+{
+    struct Vec2 c = M_wall_center(self);
+    struct Math_Plane plane = Math_wall_plane(self);
+    struct Vec2 p = Vec2_sub(c, Vec2_mul(plane.normal, PORTAL_WIDTH_EPSILON));
+    return R_get_point_sector(bsp, p);
 }
 
 DEFINE_VECTORIMPL_FUNCS(M_WallVec, struct M_Wall)
