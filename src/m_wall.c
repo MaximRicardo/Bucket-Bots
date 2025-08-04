@@ -12,10 +12,10 @@
 #include "vec3.h"
 #include "vector.h"
 #include <assert.h>
+#include <float.h>
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include <stdio.h>
 
 #define PORTAL_WIDTH_EPSILON 0.01f
 
@@ -134,7 +134,7 @@ static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
         isize_t idx = Idx_2d_to_1d(Vec2i(x, y), R_scr_width);
         assert(idx < R_n_pixels() && idx >= 0);
 
-        if (frame->px_depths[idx] <= depth)
+        if (frame->px_depths[idx] != FLT_MAX)
             continue;
         frame->px_depths[idx] = depth;
         frame->pixels[idx] = tex->texels[txl_idx];
@@ -181,7 +181,7 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
 
         isize_t idx = Idx_2d_to_1d(Vec2i(x, y), R_scr_width);
         assert(idx < R_n_pixels() && idx >= 0);
-        if (frame->px_depths[idx] <= depth)
+        if (frame->px_depths[idx] != FLT_MAX)
             continue;
         frame->px_depths[idx] = depth;
         frame->pixels[idx] = tex->texels[txl_idx];
