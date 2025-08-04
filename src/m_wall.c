@@ -41,8 +41,9 @@ static bool clip_wall_w_near(struct Vec2 *start, struct Vec2 *end,
 
     if (start_behind) {
         float t;
+        float old_len = Vec2_dist(*start, *end);
         *start = line_near_intersection(*start, *end, &t);
-        *start_tex_x += t;
+        *start_tex_x += old_len * t;
     } else if (end_behind) {
         float t;
         *end = line_near_intersection(*start, *end, &t);
