@@ -212,10 +212,10 @@ static void render_portal_column(int32_t x, int32_t bottom, int32_t top,
     int32_t dest_top = Math_mix(
         top, bottom, Math_norm_dist(top_cam, bottom_cam, dest_top_cam));
 
-    if (dest_top >= top)
+    if (dest_top > top)
         render_column(x, dest_top, top, dest_top_cam, top_cam, tex_x, tex, wall,
                       frame, depth);
-    if (dest_bottom <= bottom)
+    if (dest_bottom < bottom)
         render_column(x, bottom, dest_bottom, dest_top_cam, top_cam, tex_x, tex,
                       wall, frame, depth);
 }

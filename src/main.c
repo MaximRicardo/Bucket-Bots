@@ -21,7 +21,7 @@ int main(int argc, char *argv[])
     struct R_Frame frame = R_Frame();
 
     struct P_Player player =
-        P_Player(Vec3(0.f, 0.f, 0.f), 0.f, Math_deg_2_rad(90.f));
+        P_Player(Vec3(0.f, 0.f, 0.f), 0.f, Math_deg_2_rad(90.f), 10.f, 3.f);
 
     struct Tx_TexVec texs = Tx_TexVec();
     struct M_SectorVec sects = M_SectorVec();

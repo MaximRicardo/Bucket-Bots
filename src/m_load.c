@@ -115,7 +115,7 @@ static void read_sector(struct M_SectorVec *sects)
             // the wall parents will be set later
             M_WallVec_push_back(&new.walls,
                                 M_Wall(start, end, tex, Vec2(0.f, 0.f),
-                                       Vec2(1.f, 1.f), is_portal, NULL));
+                                       Vec2(2.f, 2.f), is_portal, NULL));
         }
 
         ++n;
