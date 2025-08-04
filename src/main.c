@@ -1,9 +1,8 @@
-#include "isize.h"
 #include "m_load.h"
 #include "m_sector.h"
-#include "m_wall.h"
 #include "math_funcs.h"
 #include "p_player.h"
+#include "r_bsp.h"
 #include "r_frame.h"
 #include "screen.h"
 #include "t_ticks.h"
@@ -54,6 +53,10 @@ int main(int argc, char *argv[])
                                Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
                                */
 
+    printf("creating BSP\n");
+    struct R_BSP bsp = R_BSP(&sects);
+    printf("BSP depth = %" ISIZE_FMT "\n", R_highest_depth(&bsp));
+
     long long prev_time = T_get_ms_tick();
     while (!Scr_should_close(&scr)) {
         float delta_time = (float)(T_get_ms_tick() - prev_time) / 1000.f;
@@ -65,17 +68,20 @@ int main(int argc, char *argv[])
 
         P_handle_input(&player, delta_time);
 
+        /*
         for (isize_t i = 0; i < sects.size; ++i) {
             struct M_Sector *sect = &sects.elems[i];
             for (isize_t j = 0; j < sect->walls.size; ++j) {
-                M_render_wall(&sect->walls.elems[j], sect, &player, &frame,
+                M_render_wall(&sect->walls.elems[j], &player, &frame,
                               texs.elems);
             }
-        }
+        }*/
+        R_render_bsp(&bsp, &player, &frame, &texs);
 
         Scr_update(&scr, frame.pixels);
     }
 
+    R_BSP_deinit(&bsp);
     M_SectorVec_deinit(&sects, M_Sector_deinit);
     Tx_TexVec_deinit(&texs, Tx_Tex_deinit);
     R_Frame_deinit(&frame);

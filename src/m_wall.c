@@ -132,7 +132,9 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
                           const struct Tx_Tex *tex, const struct M_Wall *wall,
                           struct R_Frame *frame)
 {
-    assert(bottom >= top);
+    if (bottom < top)
+        return;
+
     if (x < 0 || x >= R_scr_width)
         return;
 
@@ -172,7 +174,8 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
 }
 
 struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end, isize_t tex,
-                     struct Vec2 tex_offset, struct Vec2 tex_scale)
+                     struct Vec2 tex_offset, struct Vec2 tex_scale,
+                     struct M_Sector *parent)
 {
     struct M_Wall ret;
     ret.start = start;
@@ -181,13 +184,13 @@ struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end, isize_t tex,
     ret.tex_offset = tex_offset;
     ret.tex_scale = tex_scale;
     ret.start_tex_at_top = false;
+    ret.parent = parent;
     return ret;
 }
 
 // TODO: divide this into smaller functions
-void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
-                   const struct P_Player *player, struct R_Frame *frame,
-                   const struct Tx_Tex *texs)
+void M_render_wall(const struct M_Wall *wall, const struct P_Player *player,
+                   struct R_Frame *frame, const struct Tx_Tex *texs)
 {
     struct Vec2 ppos_2d = Vec3_to_Vec2(player->pos);
 
@@ -198,8 +201,9 @@ void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
         Vec2_rotate(Vec2_sub(wall->start, ppos_2d), player->yaw);
     struct Vec2 end_cam =
         Vec2_rotate(Vec2_sub(wall->end, ppos_2d), player->yaw);
-    float bottom_cam = parent->bottom - player->pos.z;
-    float top_cam = parent->top - player->pos.z;
+    // printf("wall = %p, parent = %p\n", (void *)wall, (void *)wall->parent);
+    float bottom_cam = wall->parent->bottom - player->pos.z;
+    float top_cam = wall->parent->top - player->pos.z;
     if (!clip_wall_w_near(&start_cam, &end_cam, &start_tex_x))
         return;
 
@@ -237,13 +241,15 @@ void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
             1.f);
         render_column(x, col_bottom, col_top, bottom_cam, top_cam, tex_x,
                       &texs[wall->tex], wall, frame);
+        // printf("col_top = %d, col_bottom = %d\n", col_top, col_bottom);
         if (col_top - 1 >= 0)
-            render_flat_column(x, col_top - 1, 0, frame, player, parent->top,
-                               &texs[parent->ceil_tex]);
+            render_flat_column(x, col_top - 1, 0, frame, player,
+                               wall->parent->top,
+                               &texs[wall->parent->ceil_tex]);
         if (col_bottom + 1 < R_scr_height)
             render_flat_column(x, R_scr_height - 1, col_bottom + 1, frame,
-                               player, parent->bottom,
-                               &texs[parent->floor_tex]);
+                               player, wall->parent->bottom,
+                               &texs[wall->parent->floor_tex]);
     }
 }
 

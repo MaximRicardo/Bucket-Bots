@@ -6,3 +6,4 @@
 float Math_mix(float a, float b, float t);
 float Math_rad_2_deg(float radians);
 float Math_deg_2_rad(float degrees);
+float Math_approx_eq(float x, float y, float epsilon);

@@ -40,6 +40,7 @@ static char *get_tex_path(const char *line, const char *base_dir)
     strcpy(path, base_dir);
     strcat(path, rel_path);
 
+    free(rel_path);
     return path;
 }
 
@@ -110,9 +111,10 @@ static void read_sector(struct M_SectorVec *sects)
             sscanf(line, "%f %f %f %f %d %d %" ISIZE_FMT " %d %d", &start.x,
                    &start.y, &end.x, &end.y, &is_portal, &render_portal_wall,
                    &tex, &tex_stretches_hor, &tex_stretches_ver);
+            // the wall parents will be set later
             M_WallVec_push_back(
                 &new.walls,
-                M_Wall(start, end, tex, Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
+                M_Wall(start, end, tex, Vec2(0.f, 0.f), Vec2(1.f, 1.f), NULL));
         }
 
         ++n;
@@ -123,6 +125,16 @@ static void read_sector(struct M_SectorVec *sects)
     }
 
     M_SectorVec_push_back(sects, new);
+}
+
+static void set_wall_parents(struct M_SectorVec *sects)
+{
+    for (isize_t i = 0; i < sects->size; ++i) {
+        struct M_Sector *sect = &sects->elems[i];
+        for (isize_t j = 0; j < sect->walls.size; ++j) {
+            sect->walls.elems[j].parent = sect;
+        }
+    }
 }
 
 void M_load(const char *path, struct M_SectorVec *sects, struct Tx_TexVec *texs)
@@ -144,4 +156,9 @@ void M_load(const char *path, struct M_SectorVec *sects, struct Tx_TexVec *texs)
     iter_end:
         line = strtok(NULL, "\n");
     }
+
+    set_wall_parents(sects);
+
+    free(src);
+    free(dir);
 }
