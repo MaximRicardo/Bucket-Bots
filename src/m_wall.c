@@ -13,7 +13,6 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include <stdio.h>
 
 // where a line intersects with the Y near plane
 static struct Vec2 line_near_intersection(struct Vec2 start, struct Vec2 end,
@@ -63,12 +62,73 @@ static float nscr_y_to_scr(float y)
     return (1.f - y) * R_scr_height / 2.f;
 }
 
+static float scr_x_to_nscr(int32_t x)
+{
+    return ((float)x / R_scr_width - 0.5f) * 2.f;
+}
+
+static float scr_y_to_nscr(int32_t y)
+{
+    return -((float)y / R_scr_height - 0.5f) * 2.f;
+}
+
+// NOTE: could probably be optimized
+static struct Vec3 flat_coords_to_world_coords(float flat_height,
+                                               const struct P_Player *camera,
+                                               struct Vec2i scr_pos)
+{
+    // works by casting a ray from the camera to the flat.
+
+    float x_mult = tanf(camera->hfov / 2.f);
+    float y_mult = tanf(camera->vfov / 2.f);
+
+    struct Vec2 nscr_pos =
+        Vec2(scr_x_to_nscr(scr_pos.x), scr_y_to_nscr(scr_pos.y));
+    struct Vec3 ray_dir =
+        Vec3_normalize(Vec3(nscr_pos.x * x_mult, 1.f, nscr_pos.y * y_mult));
+    float ray_dir_height = ray_dir.z;
+
+    float t = (flat_height - camera->pos.z) / ray_dir_height;
+    struct Vec3 hit_p_cam = Vec3_mul(ray_dir, t);
+    struct Vec3 hit_p_wrld =
+        Vec3_add(Vec3_rot_z(hit_p_cam, -camera->yaw), camera->pos);
+    return hit_p_wrld;
+}
+
+// draws a vertical slice of a flat surface
+static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
+                               struct R_Frame *frame,
+                               const struct P_Player *camera, float flat_height,
+                               const struct Tx_Tex *tex)
+{
+    assert(bottom >= top);
+    if (x < 0 || x >= R_scr_width)
+        return;
+
+    for (int32_t y = top; y <= bottom; ++y) {
+        struct Vec3 wrld_pos =
+            flat_coords_to_world_coords(flat_height, camera, Vec2i(x, y));
+
+        struct Vec2 tex_p =
+            Vec2(fabs(fmodf(wrld_pos.x, 1.f)), fabs(fmodf(wrld_pos.y, 1.f)));
+        struct Vec2i phys_tex_p = Tx_norm_to_phys(tex, tex_p);
+        isize_t txl_idx = Idx_2d_to_1d(phys_tex_p, tex->width);
+        assert(txl_idx < Tx_n_texels(tex) && txl_idx >= 0);
+
+        isize_t idx = Idx_2d_to_1d(Vec2i(x, y), R_scr_width);
+        assert(idx < R_n_pixels() && idx >= 0);
+
+        frame->pixels[idx] = tex->texels[txl_idx];
+    }
+}
+
 // wall is the wall the column belongs to.
 static void render_column(int32_t x, int32_t bottom, int32_t top,
                           float bottom_cam, float top_cam, float tex_x,
                           const struct Tx_Tex *tex, const struct M_Wall *wall,
                           struct R_Frame *frame)
 {
+    assert(bottom >= top);
     if (x < 0 || x >= R_scr_width)
         return;
 
@@ -97,12 +157,10 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
         struct Vec2i phys_tex_p =
             Tx_norm_to_phys(tex, Vec2(tex_x, tiled_tex_y));
         isize_t txl_idx = Idx_2d_to_1d(phys_tex_p, tex->width);
-        assert(txl_idx < Tx_n_texels(tex));
-        assert(txl_idx >= 0);
+        assert(txl_idx < Tx_n_texels(tex) && txl_idx >= 0);
 
         isize_t idx = Idx_2d_to_1d(Vec2i(x, y), R_scr_width);
-        assert(idx < R_n_pixels());
-        assert(idx >= 0);
+        assert(idx < R_n_pixels() && idx >= 0);
 
         frame->pixels[idx] = tex->texels[txl_idx];
     }
@@ -174,6 +232,13 @@ void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
             1.f);
         render_column(x, col_bottom, col_top, bottom_cam, top_cam, tex_x,
                       &texs[wall->tex], wall, frame);
+        if (col_top - 1 >= 0)
+            render_flat_column(x, col_top - 1, 0, frame, player, parent->top,
+                               &texs[parent->ceil_tex]);
+        if (col_bottom + 1 < R_scr_height)
+            render_flat_column(x, R_scr_height - 1, col_bottom + 1, frame,
+                               player, parent->bottom,
+                               &texs[parent->floor_tex]);
     }
 }
 

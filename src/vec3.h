@@ -22,6 +22,7 @@ float Vec3_length(struct Vec3 a);
 struct Vec3 Vec3_normalize(struct Vec3 a);
 struct Vec3 Vec3_mix(struct Vec3 a, struct Vec3 b, float t);
 float Vec3_dist(struct Vec3 a, struct Vec3 b);
+struct Vec3 Vec3_rot_z(struct Vec3 a, float radians);
 
 struct Vec2 Vec3_to_Vec2(struct Vec3 v);
 struct Vec2i Vec3_to_Vec2i(struct Vec3 v);

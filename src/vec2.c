@@ -70,10 +70,8 @@ float Vec2_dist(struct Vec2 a, struct Vec2 b)
 
 struct Vec2 Vec2_rotate(struct Vec2 a, float radians)
 {
-    return (struct Vec2){
-        .x = a.x * cosf(radians) - a.y * sinf(radians),
-        .y = a.x * sinf(radians) + a.y * cosf(radians),
-    };
+    return Vec2(a.x * cosf(radians) - a.y * sinf(radians),
+                a.x * sinf(radians) + a.y * cosf(radians));
 }
 
 struct Vec2i Vec2_to_Vec2i(struct Vec2 v)
