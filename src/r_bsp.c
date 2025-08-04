@@ -9,8 +9,10 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define SPLIT_PLANE_EPSILON 0.01f
+#define COINCIDENT_EPSILON 0.01f
 #define MIN_WALL_LEN 0.01f
 
 static bool wall_too_small(const struct M_Wall *wall)
@@ -57,7 +59,7 @@ void R_insert_wall(struct R_BSPNode *self, const struct M_Wall *wall)
         return;
 
     struct Math_Plane wall_p = Math_wall_plane(wall);
-    if (Math_planes_coincident(&self->plane, &wall_p, SPLIT_PLANE_EPSILON)) {
+    if (Math_planes_coincident(&self->plane, &wall_p, COINCIDENT_EPSILON)) {
         M_WallVec_push_back(&self->walls, *wall);
         return;
     }
@@ -68,6 +70,8 @@ void R_insert_wall(struct R_BSPNode *self, const struct M_Wall *wall)
 
     if ((split == MATH_SPLIT_BEHIND || split == MATH_SPLIT_BOTH) &&
         !wall_too_small(&behind)) {
+        assert(Math_point_behind(&self->plane, M_wall_center(&behind)));
+
         if (self->behind)
             R_insert_wall(self->behind, &behind);
         else
@@ -75,6 +79,8 @@ void R_insert_wall(struct R_BSPNode *self, const struct M_Wall *wall)
     }
     if ((split == MATH_SPLIT_INFRONT || split == MATH_SPLIT_BOTH) &&
         !wall_too_small(&infront)) {
+        assert(Math_point_infront(&self->plane, M_wall_center(&infront)));
+
         if (self->infront)
             R_insert_wall(self->infront, &infront);
         else
@@ -166,17 +172,37 @@ isize_t R_highest_depth(const struct R_BSP *self)
     return highest_node_depth(self->root, 0);
 }
 
+static struct M_Wall *first_visible_wall(const struct M_WallVec *walls,
+                                         struct Vec2 p)
+{
+    for (isize_t i = 0; i < walls->size; ++i) {
+        struct Math_Plane wall_p = Math_wall_plane(&walls->elems[i]);
+        if (Math_point_infront(&wall_p, p))
+            return &walls->elems[i];
+    }
+
+    return NULL;
+}
+
 static struct M_Sector *get_point_sector(const struct R_BSPNode *node,
                                          struct Vec2 p)
 {
+    bool p_on = Math_point_on(&node->plane, p, SPLIT_PLANE_EPSILON);
+    if (p_on)
+        return node->walls.elems[0].parent;
+
     bool p_behind = Math_point_behind(&node->plane, p);
 
     const struct R_BSPNode *next = p_behind ? node->behind : node->infront;
 
+    const struct M_Wall *first_vis = first_visible_wall(&node->walls, p);
+
     if (next)
         return get_point_sector(next, p);
+    else if (first_vis)
+        return first_vis->parent;
     else
-        return node->walls.elems[0].parent;
+        return NULL;
 }
 
 struct M_Sector *R_get_point_sector(const struct R_BSP *bsp, struct Vec2 p)

@@ -5,13 +5,6 @@
 #include "vec3.h"
 #include <math.h>
 
-static void swap_walls(struct M_Wall *a, struct M_Wall *b)
-{
-    struct M_Wall tmp = *a;
-    *a = *b;
-    *b = tmp;
-}
-
 struct Math_Plane Math_Plane(struct Vec2 normal, float d)
 {
     struct Math_Plane ret;
@@ -73,15 +66,23 @@ bool Math_point_on(const struct Math_Plane *self, struct Vec2 p, float epsilon)
     return Math_approx_eq(p_d, self->d, epsilon);
 }
 
+static void match_wall_dir(struct M_Wall *wall, struct Vec2 intended_dir)
+{
+    if (Vec2_dot(Math_wall_plane(wall).normal, intended_dir) < 0.f) {
+        struct Vec2 tmp = wall->start;
+        wall->start = wall->end;
+        wall->end = tmp;
+    }
+}
+
 enum Math_SplitRet Math_split_wall(const struct M_Wall *self,
                                    const struct Math_Plane *plane,
                                    struct M_Wall *infront,
                                    struct M_Wall *behind)
 {
-    bool start_infront = Math_point_infront(plane, self->start);
-
     if (!Math_line_intersects(plane, self->start, self->end)) {
-        if (start_infront) {
+        bool center_infront = Math_point_infront(plane, M_wall_center(self));
+        if (center_infront) {
             *infront = *self;
             return MATH_SPLIT_INFRONT;
         } else {
@@ -94,14 +95,20 @@ enum Math_SplitRet Math_split_wall(const struct M_Wall *self,
             Math_line_plane_intersection(plane, self->start, self->end, &t);
         float dist = Vec2_dist(p, self->start);
 
-        *infront = M_Wall(self->start, p, self->tex, self->tex_offset,
+        bool start_behind = Math_point_behind(plane, self->start);
+        struct Vec2 behind_p = start_behind ? self->start : self->end;
+        struct Vec2 infront_p = start_behind ? self->end : self->start;
+
+        *infront = M_Wall(infront_p, p, self->tex, self->tex_offset,
                           self->tex_scale, self->is_portal, self->parent);
-        *behind = M_Wall(p, self->end, self->tex,
+        *behind = M_Wall(p, behind_p, self->tex,
                          Vec2_add(self->tex_offset, Vec2(dist, 0.f)),
                          self->tex_scale, self->is_portal, self->parent);
 
-        if (!start_infront)
-            swap_walls(infront, behind);
+        struct Vec2 self_n = Math_wall_plane(self).normal;
+        match_wall_dir(infront, self_n);
+        match_wall_dir(behind, self_n);
+
         return MATH_SPLIT_BOTH;
     }
 }

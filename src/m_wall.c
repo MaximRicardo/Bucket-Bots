@@ -199,6 +199,9 @@ static void render_portal_column(int32_t x, int32_t bottom, int32_t top,
         return;
 
     const struct M_Sector *dest = M_portal_dest(wall, bsp);
+    // temporary fix
+    if (!dest)
+        dest = wall->parent;
 
     float dest_bottom_cam = dest->bottom - cam->pos.z;
     float dest_top_cam = dest->top - cam->pos.z;
@@ -208,17 +211,6 @@ static void render_portal_column(int32_t x, int32_t bottom, int32_t top,
         top, bottom, Math_norm_dist(top_cam, bottom_cam, dest_bottom_cam));
     int32_t dest_top = Math_mix(
         top, bottom, Math_norm_dist(top_cam, bottom_cam, dest_top_cam));
-
-    /*
-    printf("top section = %d->%d\n", top, dest_top);
-    printf("top section cam = %f->%f\n", top_cam, dest_top_cam);
-    printf("norm top dist = %f\n",
-           Math_norm_dist(top_cam, bottom_cam, dest_top_cam));
-    printf("bottom section = %d->%d\n", bottom, dest_bottom);
-    printf("bottom section cam = %f->%f\n", bottom_cam, dest_bottom_cam);
-    printf("norm bottom dist = %f\n",
-           Math_norm_dist(top_cam, bottom_cam, dest_bottom_cam));
-    */
 
     if (dest_top >= top)
         render_column(x, dest_top, top, dest_top_cam, top_cam, tex_x, tex, wall,
