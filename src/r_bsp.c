@@ -99,9 +99,6 @@ static void render_node_walls(const struct R_BSPNode *self,
     }
 }
 
-// FIXME: this function is kinda broken but that's covered up via depth
-//        buffering for now. the problem probably has something to do with how
-//        the tree is generated.
 void R_render_bsp_node(const struct R_BSPNode *self,
                        const struct P_Player *player, struct R_Frame *frame,
                        const struct Tx_TexVec *texs, const struct R_BSP *tree)
