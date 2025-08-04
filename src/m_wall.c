@@ -134,7 +134,6 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
 {
     if (bottom < top)
         return;
-
     if (x < 0 || x >= R_scr_width)
         return;
 
@@ -201,7 +200,6 @@ void M_render_wall(const struct M_Wall *wall, const struct P_Player *player,
         Vec2_rotate(Vec2_sub(wall->start, ppos_2d), player->yaw);
     struct Vec2 end_cam =
         Vec2_rotate(Vec2_sub(wall->end, ppos_2d), player->yaw);
-    // printf("wall = %p, parent = %p\n", (void *)wall, (void *)wall->parent);
     float bottom_cam = wall->parent->bottom - player->pos.z;
     float top_cam = wall->parent->top - player->pos.z;
     if (!clip_wall_w_near(&start_cam, &end_cam, &start_tex_x))
@@ -229,8 +227,19 @@ void M_render_wall(const struct M_Wall *wall, const struct P_Player *player,
     int32_t end_top = nscr_y_to_scr(end_top_nscr);
 
     for (int32_t x = start_x; x <= end_x; ++x) {
+        // OPTIM: don't use continue here cuh
+        if (x < 0)
+            continue;
+        else if (x >= R_scr_width)
+            break;
+
         float t = (float)(x - start_x) / MATH_MAX(end_x - start_x, 1);
         float depth = 1.f / Math_mix(1.f / start_cam.y, 1.f / end_cam.y, t);
+
+        if (frame->clmn_depths[x] <= depth)
+            continue;
+        frame->clmn_depths[x] = depth;
+
         int32_t col_bottom = Math_mix(start_bottom, end_bottom, t);
         int32_t col_top = Math_mix(start_top, end_top, t);
         float tex_x = fmodf(
@@ -241,7 +250,6 @@ void M_render_wall(const struct M_Wall *wall, const struct P_Player *player,
             1.f);
         render_column(x, col_bottom, col_top, bottom_cam, top_cam, tex_x,
                       &texs[wall->tex], wall, frame);
-        // printf("col_top = %d, col_bottom = %d\n", col_top, col_bottom);
         if (col_top - 1 >= 0)
             render_flat_column(x, col_top - 1, 0, frame, player,
                                wall->parent->top,

@@ -92,6 +92,9 @@ static void render_node_walls(const struct R_BSPNode *self,
     }
 }
 
+// FIXME: this function is kinda broken but that's covered up via depth
+//        buffering for now. the problem probably has something to do with how
+//        the tree is generated.
 void R_render_bsp_node(const struct R_BSPNode *self,
                        const struct P_Player *player, struct R_Frame *frame,
                        const struct Tx_TexVec *texs)
@@ -99,9 +102,10 @@ void R_render_bsp_node(const struct R_BSPNode *self,
     bool player_behind =
         Math_point_behind(&self->plane, Vec3_to_Vec2(player->pos));
 
+    // front to back traversal
     const struct R_BSPNode *first =
-        player_behind ? self->infront : self->behind;
-    const struct R_BSPNode *last = player_behind ? self->behind : self->infront;
+        player_behind ? self->behind : self->infront;
+    const struct R_BSPNode *last = player_behind ? self->infront : self->behind;
 
     if (first)
         R_render_bsp_node(first, player, frame, texs);
