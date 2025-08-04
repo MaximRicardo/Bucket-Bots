@@ -27,33 +27,6 @@ int main(int argc, char *argv[])
     struct M_SectorVec sects = M_SectorVec();
     M_load("../resources/testmap.txt", &sects, &texs);
 
-    /*
-    struct M_Sector sector = M_Sector(-0.5f, 1.f, 1, 2);
-    M_WallVec_push_back(&sector.walls,
-                        M_Wall(Vec2(-1.f, 1.f), Vec2(1.f, 1.f), 0,
-                               Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
-    M_WallVec_push_back(&sector.walls, M_Wall(Vec2(1.f, 1.f), Vec2(2.f, 0.f), 0,
-                                              Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
-    M_WallVec_push_back(&sector.walls,
-                        M_Wall(Vec2(2.f, 0.f), Vec2(2.f, -1.f), 0,
-                               Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
-    M_WallVec_push_back(&sector.walls,
-                        M_Wall(Vec2(2.f, -1.f), Vec2(1.f, -2.f), 0,
-                               Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
-    M_WallVec_push_back(&sector.walls,
-                        M_Wall(Vec2(1.f, -2.f), Vec2(-1.f, -2.f), 0,
-                               Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
-    M_WallVec_push_back(&sector.walls,
-                        M_Wall(Vec2(-1.f, -2.f), Vec2(-2.f, -1.f), 0,
-                               Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
-    M_WallVec_push_back(&sector.walls,
-                        M_Wall(Vec2(-2.f, -1.f), Vec2(-2.f, 1.f), 0,
-                               Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
-    M_WallVec_push_back(&sector.walls,
-                        M_Wall(Vec2(-2.f, 1.f), Vec2(-1.f, 1.f), 0,
-                               Vec2(0.f, 0.f), Vec2(1.f, 1.f)));
-                               */
-
     printf("creating BSP\n");
     struct R_BSP bsp = R_BSP(&sects);
     printf("BSP depth = %" ISIZE_FMT "\n", R_highest_depth(&bsp));
@@ -73,14 +46,6 @@ int main(int argc, char *argv[])
 
         P_handle_input(&player, delta_time);
 
-        /*
-        for (isize_t i = 0; i < sects.size; ++i) {
-            struct M_Sector *sect = &sects.elems[i];
-            for (isize_t j = 0; j < sect->walls.size; ++j) {
-                M_render_wall(&sect->walls.elems[j], &player, &frame,
-                              texs.elems);
-            }
-        }*/
         R_render_bsp(&bsp, &player, &frame, &texs);
 
         Scr_update(&scr, frame.pixels);
