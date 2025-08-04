@@ -2,6 +2,7 @@
 
 #include "p_player.h"
 #include "r_frame.h"
+#include "tx_tex.h"
 #include "vec2.h"
 #include "vector.h"
 
@@ -16,7 +17,8 @@ struct M_Wall {
 struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end);
 
 void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
-                   const struct P_Player *player, struct R_Frame *frame);
+                   const struct P_Player *player, struct R_Frame *frame,
+                   const struct Tx_Tex *texs);
 
 VECTORIMPL_CREATE_STRUCT(M_WallVec, struct M_Wall);
 DECLARE_VECTORIMPL_FUNCS(M_WallVec, struct M_Wall)

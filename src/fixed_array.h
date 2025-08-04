@@ -26,7 +26,7 @@
 
 #define DEFINE_FARRAYIMPL_FUNCS(VecStruct, ElemType)                           \
     DEFINE_FARRAYIMPL_INIT(VecStruct)                                          \
-    DEFINE_FARRAYIMPL_DEINIT(VecStruct)                                        \
+    DEFINE_FARRAYIMPL_DEINIT(VecStruct, ElemType)                              \
     DEFINE_FARRAYIMPL_BACK(VecStruct, ElemType)                                \
     DEFINE_FARRAYIMPL_BACK_PTR(VecStruct, ElemType)
 
@@ -47,7 +47,7 @@
         return ret;                                                            \
     }
 
-#define DEFINE_FARRAYIMPL_DEINIT(ArrayStruct)                                  \
+#define DEFINE_FARRAYIMPL_DEINIT(ArrayStruct, ElemType)                        \
     struct ArrayStruct ArrayStruct##_deinit(struct ArrayStruct *self,          \
                                             void free_func(ElemType *))        \
     {                                                                          \

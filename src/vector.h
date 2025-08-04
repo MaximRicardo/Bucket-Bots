@@ -40,7 +40,7 @@
 
 #define DEFINE_VECTORIMPL_FUNCS(VecStruct, ElemType)                           \
     DEFINE_VECTORIMPL_INIT(VecStruct)                                          \
-    DEFINE_VECTORIMPL_DEINIT(VecStruct)                                        \
+    DEFINE_VECTORIMPL_DEINIT(VecStruct, ElemType)                              \
     DEFINE_VECTORIMPL_PUSH_BACK(VecStruct, ElemType)                           \
     DEFINE_VECTORIMPL_PUSH_FRONT(VecStruct, ElemType)                          \
     DEFINE_VECTORIMPL_POP_BACK(VecStruct, ElemType)                            \
@@ -52,7 +52,8 @@
 #define DECLARE_VECTORIMPL_FUNCS(VecStruct, ElemType)                          \
     struct VecStruct VecStruct(void);                                          \
     /* free_func gets called on all elements before freeing the vector */      \
-    void VecStruct##_deinit(struct VecStruct *self, void free_func(ElemType)); \
+    void VecStruct##_deinit(struct VecStruct *self,                            \
+                            void free_func(ElemType *));                       \
     void VecStruct##_push_back(struct VecStruct *self, ElemType value);        \
     void VecStruct##_push_front(struct VecStruct *self, ElemType value);       \
     void VecStruct##_pop_back(struct VecStruct *self,                          \
@@ -75,7 +76,7 @@
     }
 
 /* DOESN'T FREE ALL THE INDIVIDUAL ELEMENTS! */
-#define DEFINE_VECTORIMPL_DEINIT(VecStruct)                                    \
+#define DEFINE_VECTORIMPL_DEINIT(VecStruct, ElemType)                          \
     void VecStruct##_deinit(struct VecStruct *self,                            \
                             void free_func(ElemType *))                        \
     {                                                                          \

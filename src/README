@@ -4,8 +4,10 @@ x points right, y points forward, z points up.
 
 PREFIX MEANINGS:
 
-idx           - Related to indexing
+idx           - Indexing related stuff
 math          - Math stuff
 m             - Map related stuff
 p             - Player related stuff
 r             - Rendering related stuff
+t             - Time/Timing related stuff
+tx            - Texture related stuff

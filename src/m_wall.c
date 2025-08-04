@@ -13,7 +13,6 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include <stdio.h>
 
 // where a line intersects with the Y near plane
 static struct Vec2 line_near_intersection(struct Vec2 start, struct Vec2 end)
@@ -85,8 +84,12 @@ struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end)
 
 // TODO: divide this into smaller functions
 void M_render_wall(const struct M_Wall *wall, const struct M_Sector *parent,
-                   const struct P_Player *player, struct R_Frame *frame)
+                   const struct P_Player *player, struct R_Frame *frame,
+                   const struct Tx_Tex *texs)
 {
+    // TODO: bruh
+    (void)texs;
+
     struct Vec2 ppos_2d = Vec3_to_Vec2(player->pos);
 
     // world space -> cam space

@@ -19,8 +19,8 @@ int main(int argc, char *argv[])
     struct P_Player player =
         P_Player(Vec3(0.f, 0.f, 0.f), 0.f, Math_deg_2_rad(90.f));
 
-    struct Tx_TexVec texs;
-    struct Tx_Tex tex = Tx_Tex("../resources/img.png");
+    struct Tx_TexVec texs = Tx_TexVec();
+    Tx_TexVec_push_back(&texs, Tx_Tex("../resources/img.png"));
 
     struct M_Sector sector = M_Sector(-1.f, 1.f);
     M_WallVec_push_back(&sector.walls, M_Wall(Vec2(-1.f, 1.f), Vec2(1.f, 1.f)));
@@ -36,13 +36,14 @@ int main(int argc, char *argv[])
 
         P_handle_input(&player, delta_time);
 
-        M_render_wall(&sector.walls.elems[0], &sector, &player, &frame);
+        M_render_wall(&sector.walls.elems[0], &sector, &player, &frame,
+                      texs.elems);
 
         Scr_update(&scr, frame.pixels);
     }
 
     M_Sector_deinit(&sector);
-    Tx_Tex_deinit(&tex);
+    Tx_TexVec_deinit(&texs, Tx_Tex_deinit);
     R_Frame_deinit(&frame);
     Screen_deinit(&scr);
     return 0;
