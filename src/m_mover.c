@@ -48,6 +48,7 @@ void M_run_mover(struct M_Mover *self, float delta_time)
         float dir = MATH_SIGN(mover_dest_bottom(self) - self->sect->bottom);
         self->sect->bottom += dir * mov_dist;
     }
+
     if (!mover_top_done(self)) {
         float dir = MATH_SIGN(mover_dest_top(self) - self->sect->top);
         self->sect->top += dir * mov_dist;
@@ -78,12 +79,21 @@ void M_add_mover(struct M_MoverVec *movers, const struct M_Mover *new)
     M_MoverVec_push_back(movers, *new);
 }
 
+// makes the sector snap to the correct height instead of being slightly off
+static void finish_mover(struct M_Mover *self)
+{
+    self->sect->bottom = mover_dest_bottom(self);
+    self->sect->top = mover_dest_top(self);
+}
+
 void M_run_movers(struct M_MoverVec *movers, float delta_time)
 {
     for (isize_t i = movers->size - 1; i >= 0; --i) {
         M_run_mover(&movers->elems[i], delta_time);
-        if (M_mover_done(&movers->elems[i]))
+        if (M_mover_done(&movers->elems[i])) {
+            finish_mover(&movers->elems[i]);
             M_MoverVec_erase(movers, i, NULL);
+        }
     }
 }
 
