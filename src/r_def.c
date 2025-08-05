@@ -6,7 +6,7 @@ int32_t R_scr_height = 200;
 int32_t R_scr_up_width = 1280;
 int32_t R_scr_up_height = 800;
 
-float R_y_near = 0.1f;
+float R_y_near = 0.01f;
 
 isize_t R_n_pixels(void)
 {
