@@ -1,6 +1,7 @@
 #include "math_plane.h"
 #include "m_wall.h"
 #include "math_funcs.h"
+#include "math_line.h"
 #include "p_player.h"
 #include "vec2.h"
 #include "vec3.h"
@@ -16,10 +17,16 @@ struct Math_Plane Math_Plane(struct Vec2 normal, float d)
 
 struct Math_Plane Math_wall_plane(const struct M_Wall *wall)
 {
-    struct Vec2 diff = Vec2_sub(wall->end, wall->start);
+    struct Math_Line line = Math_Line(wall->start, wall->end);
+    return Math_line_plane(&line);
+}
+
+struct Math_Plane Math_line_plane(const struct Math_Line *line)
+{
+    struct Vec2 diff = Vec2_sub(line->end, line->start);
 
     struct Vec2 normal = Vec2_normalize(Vec2(diff.y, -diff.x));
-    float d = Vec2_dot(normal, wall->start);
+    float d = Vec2_dot(normal, line->start);
 
     return Math_Plane(normal, d);
 }

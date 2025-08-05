@@ -2,6 +2,7 @@
 #include "isize.h"
 #include "m_wall.h"
 #include "math_funcs.h"
+#include "math_line.h"
 #include "math_plane.h"
 #include "p_player.h"
 #include "vec2.h"
@@ -14,6 +15,7 @@
 #define SPLIT_PLANE_EPSILON 0.01f
 #define COINCIDENT_EPSILON 0.01f
 #define MIN_WALL_LEN 0.01f
+#define RAY_LENGTH 10000.f
 
 static bool wall_too_small(const struct M_Wall *wall)
 {
@@ -202,4 +204,68 @@ struct M_Sector *R_get_point_sector(const struct R_BSP *bsp, struct Vec2 p)
 {
     assert(bsp->root);
     return get_point_sector(bsp->root, p);
+}
+
+static bool node_line_intersection(const struct R_BSPNode *node,
+                                   const struct Math_Line *line,
+                                   bool ignore_portals, struct Vec2 *hit_p,
+                                   struct M_Wall *hit_wall)
+{
+    for (isize_t i = 0; i < node->walls.size; ++i) {
+        struct M_Wall *wall = &node->walls.elems[i];
+        struct Math_Line wall_l = Math_Line(wall->start, wall->end);
+
+        if (ignore_portals && wall->is_portal)
+            continue;
+
+        if (Math_lines_intersection(&wall_l, line, hit_p)) {
+            *hit_wall = *wall;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static bool line_intersection(const struct R_BSPNode *node,
+                              const struct Math_Line *line, bool ignore_portals,
+                              struct Vec2 *hit_p, struct M_Wall *hit_wall)
+{
+    bool start_behind = Math_point_behind(&node->plane, line->start);
+
+    // front to back traversal
+    const struct R_BSPNode *first = start_behind ? node->behind : node->infront;
+    const struct R_BSPNode *last = start_behind ? node->infront : node->behind;
+
+    if (first &&
+        line_intersection(first, line, ignore_portals, hit_p, hit_wall))
+        return true;
+
+    if (node_line_intersection(node, line, ignore_portals, hit_p, hit_wall))
+        return true;
+
+    if (last && line_intersection(last, line, ignore_portals, hit_p, hit_wall))
+        return true;
+
+    return false;
+}
+
+bool R_ray2d_intersection(const struct Math_Ray2D *ray, const struct R_BSP *bsp,
+                          bool ignore_portals, struct Vec2 *hit_p,
+                          struct M_Wall *hit_wall)
+{
+    assert(bsp->root);
+
+    struct Math_Line line = Math_Line(
+        ray->origin, Vec2_add(ray->origin, Vec2_mul(ray->dir, RAY_LENGTH)));
+
+    return R_line_intersection(&line, bsp, ignore_portals, hit_p, hit_wall);
+}
+
+bool R_line_intersection(const struct Math_Line *line, const struct R_BSP *bsp,
+                         bool ignore_portals, struct Vec2 *hit_p,
+                         struct M_Wall *hit_wall)
+{
+    assert(bsp->root);
+    return line_intersection(bsp->root, line, ignore_portals, hit_p, hit_wall);
 }

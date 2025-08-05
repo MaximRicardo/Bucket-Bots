@@ -2,7 +2,9 @@
 
 #include "isize.h"
 #include "m_sector.h"
+#include "math_line.h"
 #include "math_plane.h"
+#include "math_ray.h"
 #include "p_player.h"
 #include "r_frame.h"
 #include "tx_tex.h"
@@ -34,3 +36,9 @@ void R_render_bsp(const struct R_BSP *self, const struct P_Player *player,
                   struct R_Frame *frame, const struct Tx_TexVec *texs);
 isize_t R_highest_depth(const struct R_BSP *self);
 struct M_Sector *R_get_point_sector(const struct R_BSP *bsp, struct Vec2 p);
+bool R_ray2d_intersection(const struct Math_Ray2D *ray, const struct R_BSP *bsp,
+                          bool ignore_portals, struct Vec2 *hit_p,
+                          struct M_Wall *hit_wall);
+bool R_line_intersection(const struct Math_Line *line, const struct R_BSP *bsp,
+                         bool ignore_portals, struct Vec2 *hit_p,
+                         struct M_Wall *hit_wall);
