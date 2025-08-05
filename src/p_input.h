@@ -12,6 +12,7 @@ enum P_Key {
     P_KEY_LEFT,
     P_KEY_RIGHT,
 
+    P_KEY_E,
 };
 
 bool P_key_down(enum P_Key key);

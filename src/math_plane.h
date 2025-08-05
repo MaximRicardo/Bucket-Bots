@@ -1,10 +1,10 @@
 #pragma once
 
-#include "p_player.h"
 #include "vec2.h"
 #include <stdbool.h>
 
 struct M_Wall;
+struct P_Player;
 
 enum Math_SplitRet {
 

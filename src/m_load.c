@@ -84,16 +84,16 @@ static void read_sector(struct M_SectorVec *sects)
 {
     const char *line = strtok(NULL, "\n");
     isize_t n = 0;
-    struct M_Sector new = M_Sector(0.f, 0.f, 0, 0);
+    struct M_Sector new = M_Sector(0.f, 0.f, 0.f, 0.f, 0, 0);
     isize_t n_walls = -1;
     while (line) {
-
         if (skip_line(line)) {
             goto iter_end;
         } else if (n == 0) {
-            float active_bottom, active_top, speed; // unused for now
-            sscanf(line, "%f %f %f %f %f", &new.bottom, &new.top,
-                   &active_bottom, &active_top, &speed);
+            sscanf(line, "%f %f %f %f %f", &new.a_bottom, &new.a_top,
+                   &new.b_bottom, &new.b_top, &new.move_speed);
+            new.top = new.a_top;
+            new.bottom = new.a_bottom;
         } else if (n == 1) {
             sscanf(line, "%" ISIZE_FMT, &new.floor_tex);
         } else if (n == 2) {

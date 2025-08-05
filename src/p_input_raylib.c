@@ -22,6 +22,9 @@ int pkey_to_raykey(enum P_Key key)
 
     case P_KEY_RIGHT:
         return KEY_RIGHT;
+
+    case P_KEY_E:
+        return KEY_E;
     }
 }
 

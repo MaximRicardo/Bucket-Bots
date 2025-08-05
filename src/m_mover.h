@@ -1,0 +1,20 @@
+#pragma once
+
+#include "m_sector.h"
+#include "vector.h"
+
+// moves a sector vertically
+struct M_Mover {
+
+    struct M_Sector *sect;
+};
+
+struct M_Mover M_Mover(struct M_Sector *sect);
+void M_run_mover(struct M_Mover *self, float delta_time);
+bool M_mover_done(const struct M_Mover *self);
+
+VECTORIMPL_CREATE_STRUCT(M_MoverVec, struct M_Mover);
+
+void M_run_movers(struct M_MoverVec *movers, float delta_time);
+
+DECLARE_VECTORIMPL_FUNCS(M_MoverVec, struct M_Mover)

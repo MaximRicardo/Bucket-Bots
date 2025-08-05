@@ -2,7 +2,6 @@
 
 #include "isize.h"
 #include "math_plane.h"
-#include "p_player.h"
 #include "r_frame.h"
 #include "tx_tex.h"
 #include "vec2.h"
@@ -11,6 +10,7 @@
 
 struct M_Sector;
 struct R_BSP;
+struct P_Player;
 
 struct M_Wall {
 

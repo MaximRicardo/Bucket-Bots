@@ -1,4 +1,5 @@
 #include "m_load.h"
+#include "m_mover.h"
 #include "m_sector.h"
 #include "math_funcs.h"
 #include "p_player.h"
@@ -33,6 +34,8 @@ int main(int argc, char *argv[])
     struct R_BSP bsp = R_BSP(&sects);
     printf("BSP depth = %" ISIZE_FMT "\n", R_highest_depth(&bsp));
 
+    struct M_MoverVec movers = M_MoverVec();
+
     long long prev_time = T_get_ms_tick();
     while (!Scr_should_close(&scr)) {
         float delta_time = (float)(T_get_ms_tick() - prev_time) / 1000.f;
@@ -46,13 +49,15 @@ int main(int argc, char *argv[])
             R_get_point_sector(&bsp, Vec3_to_Vec2(player.pos));
         player.pos.z = player_sect->bottom + 1.5f;
 
-        P_handle_input(&player, delta_time);
+        P_handle_input(&player, delta_time, &bsp, &movers);
+        M_run_movers(&movers, delta_time);
 
         R_render_bsp(&bsp, &player, &frame, &texs);
 
         Scr_update(&scr, frame.pixels);
     }
 
+    M_MoverVec_deinit(&movers, NULL);
     R_BSP_deinit(&bsp);
     M_SectorVec_deinit(&sects, M_Sector_deinit);
     Tx_TexVec_deinit(&texs, Tx_Tex_deinit);

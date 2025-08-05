@@ -1,6 +1,7 @@
 #include "math_plane.h"
 #include "m_wall.h"
 #include "math_funcs.h"
+#include "p_player.h"
 #include "vec2.h"
 #include "vec3.h"
 #include <math.h>

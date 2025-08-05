@@ -2,6 +2,7 @@
 
 #define MATH_MIN(x, y) ((x) < (y) ? (x) : (y))
 #define MATH_MAX(x, y) ((x) > (y) ? (x) : (y))
+#define MATH_SIGN(x) ((x) < 0 ? -1 : (x) > 0 ? 1 : 0)
 
 float Math_mix(float a, float b, float t);
 float Math_rad_2_deg(float radians);
