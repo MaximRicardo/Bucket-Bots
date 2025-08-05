@@ -37,7 +37,7 @@ static struct Vec3 apply_colision(struct Vec3 old_pos, struct Vec3 new_pos,
 
     struct Vec2 hit_p;
     struct M_Wall hit_wall;
-    if (R_line_intersection(&mov_line, bsp, true, &hit_p, &hit_wall,
+    if (R_line_intersection(&mov_line, old_pos.z, bsp, true, &hit_p, &hit_wall,
                             P_HITBOX_SIZE)) {
         struct Math_Plane plane = Math_wall_plane(&hit_wall);
         hit_p = Vec2_add(hit_p, Vec2_mul(plane.normal, COLL_MOV_BACK_DIST));
@@ -103,7 +103,7 @@ void P_interact(struct P_Player *self, const struct R_BSP *bsp,
 
     struct Vec2 hit_p;
     struct M_Wall hit_wall;
-    if (!R_line_intersection(&line, bsp, true, &hit_p, &hit_wall,
+    if (!R_line_intersection(&line, self->pos.z, bsp, true, &hit_p, &hit_wall,
                              Vec3(0.01f, 0.01f, 0.01f)))
         hit_p = p;
 
