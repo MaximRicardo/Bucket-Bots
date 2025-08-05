@@ -38,7 +38,7 @@ isize_t R_highest_depth(const struct R_BSP *self);
 struct M_Sector *R_get_point_sector(const struct R_BSP *bsp, struct Vec2 p);
 bool R_ray2d_intersection(const struct Math_Ray2D *ray, const struct R_BSP *bsp,
                           bool ignore_portals, struct Vec2 *hit_p,
-                          struct M_Wall *hit_wall);
+                          struct M_Wall *hit_wall, struct Vec3 hitbox_size);
 bool R_line_intersection(const struct Math_Line *line, const struct R_BSP *bsp,
                          bool ignore_portals, struct Vec2 *hit_p,
-                         struct M_Wall *hit_wall);
+                         struct M_Wall *hit_wall, struct Vec3 hitbox_size);

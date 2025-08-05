@@ -1,15 +1,18 @@
 #include "p_player.h"
+#include "isize.h"
 #include "m_mover.h"
 #include "math_fov.h"
 #include "math_line.h"
 #include "math_plane.h"
 #include "p_input.h"
+#include "p_vals.h"
 #include "r_bsp.h"
 #include "vec2.h"
 #include "vec3.h"
-#include <stdio.h>
 
 #define INTERACT_DIST 1.f
+#define N_COLLISION_PASSES 3
+#define COLL_MOV_BACK_DIST 0.01f
 
 struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
                          float move_speed, float turn_speed)
@@ -21,6 +24,28 @@ struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
     ret.vfov = Math_hfov_to_v(hfov);
     ret.move_speed = move_speed;
     ret.turn_speed = turn_speed;
+    return ret;
+}
+
+static struct Vec3 apply_colision(struct Vec3 old_pos, struct Vec3 new_pos,
+                                  const struct R_BSP *bsp)
+{
+    struct Vec3 ret;
+
+    struct Math_Line mov_line =
+        Math_Line(Vec3_to_Vec2(old_pos), Vec3_to_Vec2(new_pos));
+
+    struct Vec2 hit_p;
+    struct M_Wall hit_wall;
+    if (R_line_intersection(&mov_line, bsp, true, &hit_p, &hit_wall,
+                            P_HITBOX_SIZE)) {
+        struct Math_Plane plane = Math_wall_plane(&hit_wall);
+        hit_p = Vec2_add(hit_p, Vec2_mul(plane.normal, COLL_MOV_BACK_DIST));
+        ret = Vec3(hit_p.x, hit_p.y, new_pos.z);
+    } else {
+        ret = new_pos;
+    }
+
     return ret;
 }
 
@@ -44,17 +69,8 @@ void P_handle_input(struct P_Player *self, float delta_time,
     if (P_key_down(P_KEY_D))
         self->pos = Vec3_add(self->pos, right);
 
-    struct Math_Line mov_line =
-        Math_Line(Vec3_to_Vec2(old_pos), Vec3_to_Vec2(self->pos));
-    struct Vec2 hit_p;
-    struct M_Wall hit_wall;
-    if (R_line_intersection(&mov_line, bsp, true, &hit_p, &hit_wall)) {
-        /*
-        hit_p =
-            Vec2_sub(hit_p, Vec2_mul(Math_wall_plane(&hit_wall).normal, 1.f));
-            */
-        self->pos = Vec3(hit_p.x, hit_p.y, self->pos.z);
-    }
+    for (isize_t i = 0; i < N_COLLISION_PASSES; ++i)
+        self->pos = apply_colision(old_pos, self->pos, bsp);
 
     if (P_key_down(P_KEY_LEFT))
         self->yaw -= rot_dist;
@@ -87,7 +103,8 @@ void P_interact(struct P_Player *self, const struct R_BSP *bsp,
 
     struct Vec2 hit_p;
     struct M_Wall hit_wall;
-    if (!R_line_intersection(&line, bsp, true, &hit_p, &hit_wall))
+    if (!R_line_intersection(&line, bsp, true, &hit_p, &hit_wall,
+                             Vec3(0.01f, 0.01f, 0.01f)))
         hit_p = p;
 
     struct M_Sector *sect = R_get_point_sector(bsp, p);
