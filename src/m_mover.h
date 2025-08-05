@@ -15,6 +15,8 @@ bool M_mover_done(const struct M_Mover *self);
 
 VECTORIMPL_CREATE_STRUCT(M_MoverVec, struct M_Mover);
 
+// automatically handles duplicates
+void M_add_mover(struct M_MoverVec *movers, const struct M_Mover *new);
 void M_run_movers(struct M_MoverVec *movers, float delta_time);
 
 DECLARE_VECTORIMPL_FUNCS(M_MoverVec, struct M_Mover)

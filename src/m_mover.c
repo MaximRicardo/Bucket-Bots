@@ -59,6 +59,25 @@ bool M_mover_done(const struct M_Mover *self)
     return mover_top_done(self) && mover_bottom_done(self);
 }
 
+static bool sect_being_moved(struct M_MoverVec *movers,
+                             const struct M_Sector *sect)
+{
+    for (isize_t i = 0; i < movers->size; ++i) {
+        if (movers->elems[i].sect == sect)
+            return true;
+    }
+
+    return false;
+}
+
+void M_add_mover(struct M_MoverVec *movers, const struct M_Mover *new)
+{
+    if (sect_being_moved(movers, new->sect))
+        return;
+
+    M_MoverVec_push_back(movers, *new);
+}
+
 void M_run_movers(struct M_MoverVec *movers, float delta_time)
 {
     for (isize_t i = movers->size - 1; i >= 0; --i) {

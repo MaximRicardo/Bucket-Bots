@@ -74,5 +74,6 @@ void P_interact(struct P_Player *self, const struct R_BSP *bsp,
         return;
 
     sect->activated = !sect->activated;
-    M_MoverVec_push_back(movers, M_Mover(sect));
+    struct M_Mover new = M_Mover(sect);
+    M_add_mover(movers, &new);
 }
