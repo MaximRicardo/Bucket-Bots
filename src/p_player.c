@@ -12,7 +12,7 @@
 #include "vec2.h"
 #include "vec3.h"
 
-#define INTERACT_DIST 1.f
+#define INTERACT_DIST 2.f
 #define N_COLLISION_PASSES 3
 #define COLL_MOV_BACK_DIST 0.01f
 #define GROUNDED_EPSILON 0.01f
