@@ -4,23 +4,37 @@
 #include "r_bsp.h"
 #include "vec3.h"
 
+#define P_PLAYER_MASS 70
+#define P_PLAYER_FRICTION_COEF 0.90625f
+#define P_PLAYER_HEIGHT 1.77f
+#define P_PLAYER_EYE_HEIGHT 1.63f
+// FIXME: seems a little slow rn so i just increasedd the value for now but fix
+//        later
+#define P_SMALL_G (9.81f * 3.f)
+#define P_PLAYER_JMP_FORCE (P_PLAYER_MASS * 10.f)
+
 struct P_Player {
 
     struct Vec3 pos;
+    struct Vec3 vel;
     float yaw;
 
     float hfov;
     float vfov;
 
-    float move_speed;
+    float move_force;
+    float strafe_force;
     float turn_speed;
 };
 
 struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
-                         float move_speed, float turn_speed);
+                         float move_force, float strafe_force,
+                         float turn_speed);
 
-void P_handle_input(struct P_Player *self, float delta_time,
-                    const struct R_BSP *bsp, struct M_MoverVec *movers);
+void P_apply_force(struct P_Player *self, struct Vec3 force);
+void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
+              struct M_MoverVec *movers);
+bool P_grounded(struct P_Player *self, const struct R_BSP *bsp);
 struct Vec2 P_forward_vec(const struct P_Player *self);
 struct Vec2 P_right_vec(const struct P_Player *self);
 void P_interact(struct P_Player *self, const struct R_BSP *bsp,

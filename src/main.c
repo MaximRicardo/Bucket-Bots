@@ -22,7 +22,8 @@ int main(int argc, char *argv[])
     struct R_Frame frame = R_Frame();
 
     struct P_Player player =
-        P_Player(Vec3(0.f, 0.f, 0.f), 0.f, Math_deg_2_rad(90.f), 10.f, 3.f);
+        P_Player(Vec3(0.f, 0.f, 0.f), 0.f, Math_deg_2_rad(90.f),
+                 P_PLAYER_MASS * 1.5f, P_PLAYER_MASS * 1.3f, 3.);
 
     struct Tx_TexVec texs = Tx_TexVec();
     // NOTE: DO NOT RESIZE THIS ARRAY AFTER LOADING THE MAP!
@@ -45,12 +46,7 @@ int main(int argc, char *argv[])
 
         R_clear_frame(&frame);
 
-        struct M_Sector *player_sect =
-            R_get_point_sector(&bsp, Vec3_to_Vec2(player.pos));
-        if (player_sect)
-            player.pos.z = player_sect->bottom + 1.5f;
-
-        P_handle_input(&player, delta_time, &bsp, &movers);
+        P_update(&player, delta_time, &bsp, &movers);
         M_run_movers(&movers, delta_time);
 
         R_render_bsp(&bsp, &player, &frame, &texs);

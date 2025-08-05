@@ -1,7 +1,9 @@
 #include "p_player.h"
 #include "isize.h"
 #include "m_mover.h"
+#include "m_sector.h"
 #include "math_fov.h"
+#include "math_funcs.h"
 #include "math_line.h"
 #include "math_plane.h"
 #include "p_input.h"
@@ -13,16 +15,19 @@
 #define INTERACT_DIST 1.f
 #define N_COLLISION_PASSES 3
 #define COLL_MOV_BACK_DIST 0.01f
+#define GROUNDED_EPSILON 0.01f
 
 struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
-                         float move_speed, float turn_speed)
+                         float move_force, float strafe_force, float turn_speed)
 {
     struct P_Player ret;
     ret.pos = pos;
+    ret.vel = Vec3(0.f, 0.f, 0.f);
     ret.yaw = yaw;
     ret.hfov = hfov;
     ret.vfov = Math_hfov_to_v(hfov);
-    ret.move_speed = move_speed;
+    ret.move_force = move_force;
+    ret.strafe_force = strafe_force;
     ret.turn_speed = turn_speed;
     return ret;
 }
@@ -49,29 +54,81 @@ static struct Vec3 apply_colision(struct Vec3 old_pos, struct Vec3 new_pos,
     return ret;
 }
 
-void P_handle_input(struct P_Player *self, float delta_time,
-                    const struct R_BSP *bsp, struct M_MoverVec *movers)
+void P_apply_force(struct P_Player *self, struct Vec3 force)
 {
-    float mov_dist = self->move_speed * delta_time;
-    float rot_dist = self->turn_speed * delta_time;
+    struct Vec3 accel = Vec3_div(force, P_PLAYER_MASS);
+    self->vel = Vec3_add(self->vel, accel);
+}
 
-    struct Vec3 forward = Vec2_to_Vec3(Vec2_mul(P_forward_vec(self), mov_dist));
-    struct Vec3 right = Vec2_to_Vec3(Vec2_mul(P_right_vec(self), mov_dist));
+static void apply_gravity(struct P_Player *self, float delta_time)
+{
+    self->vel.z -= P_SMALL_G * delta_time;
+}
+
+static void apply_drag(struct P_Player *self)
+{
+    self->vel.x *= P_PLAYER_FRICTION_COEF;
+    self->vel.y *= P_PLAYER_FRICTION_COEF;
+    // height isn't affected by friction
+}
+
+static void limit_player_z(struct P_Player *self, const struct R_BSP *bsp)
+{
+    const struct M_Sector *sect =
+        R_get_point_sector(bsp, Vec3_to_Vec2(self->pos));
+    if (!sect)
+        return;
+
+    float eye_bottom = sect->bottom + P_PLAYER_EYE_HEIGHT;
+    float eye_top = sect->top - (P_PLAYER_HEIGHT - P_PLAYER_EYE_HEIGHT);
+
+    if (self->pos.z < eye_bottom) {
+        self->pos.z = eye_bottom;
+        // remove any downwards velocity
+        self->vel.z = MATH_MAX(self->vel.z, 0.f);
+    } else if (self->pos.z > eye_top) {
+        self->pos.z = eye_top;
+        // remove any upwards velocity
+        self->vel.z = MATH_MIN(self->vel.z, 0.f);
+    }
+}
+
+static void update_pos(struct P_Player *self, float delta_time,
+                       const struct R_BSP *bsp)
+{
+    self->pos = Vec3_add(self->pos, Vec3_mul(self->vel, delta_time));
+    limit_player_z(self, bsp);
+}
+
+void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
+              struct M_MoverVec *movers)
+{
+    struct Vec3 forward_force =
+        Vec2_to_Vec3(Vec2_mul(P_forward_vec(self), self->move_force));
+    struct Vec3 right_force =
+        Vec2_to_Vec3(Vec2_mul(P_right_vec(self), self->strafe_force));
 
     struct Vec3 old_pos = self->pos;
 
     if (P_key_down(P_KEY_W))
-        self->pos = Vec3_add(self->pos, forward);
+        P_apply_force(self, forward_force);
     if (P_key_down(P_KEY_S))
-        self->pos = Vec3_sub(self->pos, forward);
+        P_apply_force(self, Vec3_mul(forward_force, -1.f));
     if (P_key_down(P_KEY_A))
-        self->pos = Vec3_sub(self->pos, right);
+        P_apply_force(self, Vec3_mul(right_force, -1.f));
     if (P_key_down(P_KEY_D))
-        self->pos = Vec3_add(self->pos, right);
+        P_apply_force(self, right_force);
+    if (P_grounded(self, bsp) && P_key_down(P_KEY_SPACE))
+        P_apply_force(self, Vec3_mul(Vec3(0.f, 0.f, 1.f), P_PLAYER_JMP_FORCE));
+
+    apply_gravity(self, delta_time);
+    update_pos(self, delta_time, bsp);
+    apply_drag(self); // the drag is applied for the next frame
 
     for (isize_t i = 0; i < N_COLLISION_PASSES; ++i)
         self->pos = apply_colision(old_pos, self->pos, bsp);
 
+    float rot_dist = self->turn_speed * delta_time;
     if (P_key_down(P_KEY_LEFT))
         self->yaw -= rot_dist;
     if (P_key_down(P_KEY_RIGHT))
@@ -79,6 +136,17 @@ void P_handle_input(struct P_Player *self, float delta_time,
 
     if (P_key_pressed(P_KEY_E))
         P_interact(self, bsp, movers);
+}
+
+bool P_grounded(struct P_Player *self, const struct R_BSP *bsp)
+{
+    const struct M_Sector *sect =
+        R_get_point_sector(bsp, Vec3_to_Vec2(self->pos));
+    if (!sect)
+        return false;
+
+    return Math_approx_eq(self->pos.z, sect->bottom + P_PLAYER_EYE_HEIGHT,
+                          GROUNDED_EPSILON);
 }
 
 struct Vec2 P_forward_vec(const struct P_Player *self)
