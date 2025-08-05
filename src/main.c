@@ -1,6 +1,7 @@
 #include "m_load.h"
 #include "m_mover.h"
 #include "m_sector.h"
+#include "m_thing.h"
 #include "math_funcs.h"
 #include "p_player.h"
 #include "r_bsp.h"
@@ -8,6 +9,7 @@
 #include "screen.h"
 #include "t_ticks.h"
 #include "tx_tex.h"
+#include "vec2.h"
 #include "vec3.h"
 #include <assert.h>
 #include <stdint.h>
@@ -37,6 +39,8 @@ int main(int argc, char *argv[])
 
     struct M_MoverVec movers = M_MoverVec();
 
+    struct M_Thing thing = M_Thing(Vec3(0.f, 5.f, -1.f), Vec2(1.f, 1.f), 6);
+
     long long prev_time = T_get_ms_tick();
     while (!Scr_should_close(&scr)) {
         float delta_time = (float)(T_get_ms_tick() - prev_time) / 1000.f;
@@ -50,6 +54,7 @@ int main(int argc, char *argv[])
         M_run_movers(&movers, delta_time);
 
         R_render_bsp(&bsp, &player, &frame, &texs);
+        M_render_thing(&thing, &player, &frame, texs.elems);
 
         Scr_update(&scr, frame.pixels);
     }

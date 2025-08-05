@@ -65,7 +65,7 @@ static void apply_gravity(struct P_Player *self, float delta_time)
     self->vel.z -= P_SMALL_G * delta_time;
 }
 
-static void apply_drag(struct P_Player *self)
+static void apply_friction(struct P_Player *self)
 {
     self->vel.x *= P_PLAYER_FRICTION_COEF;
     self->vel.y *= P_PLAYER_FRICTION_COEF;
@@ -123,7 +123,7 @@ void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
 
     apply_gravity(self, delta_time);
     update_pos(self, delta_time, bsp);
-    apply_drag(self); // the drag is applied for the next frame
+    apply_friction(self); // the friction is applied for the next frame
 
     for (isize_t i = 0; i < N_COLLISION_PASSES; ++i)
         self->pos = apply_colision(old_pos, self->pos, bsp);

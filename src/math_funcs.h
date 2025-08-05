@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdint.h>
 #define MATH_MIN(x, y) ((x) < (y) ? (x) : (y))
 #define MATH_MAX(x, y) ((x) > (y) ? (x) : (y))
 #define MATH_SIGN(x) ((x) < 0 ? -1 : (x) > 0 ? 1 : 0)
@@ -9,3 +10,4 @@ float Math_rad_2_deg(float radians);
 float Math_deg_2_rad(float degrees);
 float Math_approx_eq(float x, float y, float epsilon);
 float Math_norm_dist(float start, float end, float x);
+float Math_norm_dist_i32(int32_t start, int32_t end, int32_t x);

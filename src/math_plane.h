@@ -45,3 +45,4 @@ bool Math_planes_coincident(const struct Math_Plane *a,
                             const struct Math_Plane *b, float epsilon);
 struct Math_Plane Math_flip_plane(const struct Math_Plane *self);
 float Math_perp_dist(const struct Math_Plane *self, struct Vec2 p);
+float Math_signed_perp_dist(const struct Math_Plane *self, struct Vec2 p);

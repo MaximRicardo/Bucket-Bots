@@ -8,6 +8,7 @@ floor.png
 ceiling.png
 door.png
 idk.png
+bucket.png
 
 
 

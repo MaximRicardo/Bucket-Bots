@@ -139,6 +139,11 @@ struct Math_Plane Math_flip_plane(const struct Math_Plane *self)
 
 float Math_perp_dist(const struct Math_Plane *self, struct Vec2 p)
 {
+    return fabsf(Math_signed_perp_dist(self, p));
+}
+
+float Math_signed_perp_dist(const struct Math_Plane *self, struct Vec2 p)
+{
     float p_d = Vec2_dot(self->normal, p);
-    return fabsf(p_d - self->d);
+    return p_d - self->d;
 }
