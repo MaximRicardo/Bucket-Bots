@@ -1,4 +1,5 @@
 #include "m_wall.h"
+#include "err_funcs.h"
 #include "idx_index.h"
 #include "isize.h"
 #include "m_sector.h"
@@ -151,6 +152,8 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
         return;
     if (x < 0 || x >= R_scr_width)
         return;
+    if (bottom < 0 || top >= R_scr_height)
+        return;
 
     int32_t height = bottom - top;
     float height_cam = top_cam - bottom_cam;
@@ -165,10 +168,13 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
     }
 
     for (int32_t y = top; y <= bottom; ++y, tex_y += tex_y_inc) {
-        if (y < 0)
-            continue;
-        else if (y >= R_scr_height)
+        if (y < 0) {
+            // FIXME: compiler can probably do this
+            tex_y += tex_y_inc * -y;
+            y = 0;
+        } else if (y >= R_scr_height) {
             break;
+        }
 
         float tiled_tex_y = fmodf(tex_y, 1.f);
         if (!wall->start_tex_at_top)
@@ -198,10 +204,10 @@ static void render_portal_column(int32_t x, int32_t bottom, int32_t top,
     if (bottom == top)
         return;
 
+    // OPTIM: cache this?
     const struct M_Sector *dest = M_portal_dest(wall, bsp);
-    // temporary fix
     if (!dest)
-        dest = wall->parent;
+        Err_crash("portal leading to nowhere\n");
 
     float dest_bottom_cam = dest->bottom - cam->pos.z;
     float dest_top_cam = dest->top - cam->pos.z;
@@ -276,10 +282,12 @@ void M_render_wall(const struct M_Wall *wall, const struct P_Player *player,
     int32_t end_bottom = nscr_y_to_scr(end_bottom_nscr);
     int32_t end_top = nscr_y_to_scr(end_top_nscr);
 
+    if (end_x < 0 || start_x >= R_scr_width)
+        return;
+
     for (int32_t x = start_x; x <= end_x; ++x) {
-        // OPTIM: don't use continue here cuh
         if (x < 0)
-            continue;
+            x = 0;
         else if (x >= R_scr_width)
             break;
 

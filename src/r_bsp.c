@@ -184,10 +184,6 @@ static struct M_Wall *first_visible_wall(const struct M_WallVec *walls,
 static struct M_Sector *get_point_sector(const struct R_BSPNode *node,
                                          struct Vec2 p)
 {
-    bool p_on = Math_point_on(&node->plane, p, SPLIT_PLANE_EPSILON);
-    if (p_on)
-        return node->walls.elems[0].parent;
-
     bool p_behind = Math_point_behind(&node->plane, p);
 
     const struct R_BSPNode *next = p_behind ? node->behind : node->infront;
