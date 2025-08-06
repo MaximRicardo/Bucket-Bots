@@ -13,6 +13,7 @@
 #include "r_bsp.h"
 #include "vec2.h"
 #include "vec3.h"
+#include <stdio.h>
 
 #define INTERACT_DIST 2.f
 #define N_COLLISION_PASSES 3
@@ -70,10 +71,31 @@ static struct Vec3 apply_map_collision(struct Vec3 old_pos, struct Vec3 new_pos,
     return ret;
 }
 
+static bool above_thing(struct Vec3 old_pos, struct Vec3 new_pos,
+                        const struct M_Thing *thing)
+{
+    float player_bottom =
+        MATH_MIN(old_pos.z, new_pos.z) - P_HITBOX_SIZE.z / 2.f;
+    float thing_top = thing->pos.z + thing->size.y / 2.f;
+    return player_bottom > thing_top;
+}
+
+static bool below_thing(struct Vec3 old_pos, struct Vec3 new_pos,
+                        const struct M_Thing *thing)
+{
+    float player_top = MATH_MIN(old_pos.z, new_pos.z) + P_HITBOX_SIZE.z / 2.f;
+    float thing_bottom = thing->pos.z - thing->size.y / 2.f;
+    return player_top < thing_bottom;
+}
+
 static struct Vec3 apply_thing_collision(struct Vec3 old_pos,
                                          struct Vec3 new_pos,
                                          const struct M_Thing *thing)
 {
+    if (above_thing(old_pos, new_pos, thing) ||
+        below_thing(old_pos, new_pos, thing))
+        return new_pos;
+
     struct Math_AABB2D old_box = Math_AABB2D_from_center(
         Vec3_to_Vec2(old_pos), Vec3_to_Vec2(P_HITBOX_SIZE));
     struct Vec2 movdist_2d = Vec3_to_Vec2(Vec3_sub(new_pos, old_pos));
@@ -156,6 +178,8 @@ static void update_pos(struct P_Player *self, float delta_time,
 void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
               const struct M_ThingVec *things, struct M_MoverVec *movers)
 {
+    apply_friction(self);
+
     struct Vec3 forward_force =
         Vec2_to_Vec3(Vec2_mul(P_forward_vec(self), self->move_force));
     struct Vec3 right_force =
@@ -176,7 +200,6 @@ void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
 
     apply_gravity(self, delta_time);
     update_pos(self, delta_time, bsp);
-    apply_friction(self); // the friction is applied for the next frame
 
     for (isize_t i = 0; i < N_COLLISION_PASSES; ++i)
         self->pos = apply_map_collision(old_pos, self->pos, bsp);
