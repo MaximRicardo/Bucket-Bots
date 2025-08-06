@@ -5,6 +5,7 @@
 #include "math_plane.h"
 #include "p_player.h"
 #include "r_def.h"
+#include "r_lighting.h"
 #include "r_palette.h"
 #include "tx_tex.h"
 #include "vec2.h"
@@ -12,7 +13,6 @@
 #include "vec3.h"
 #include <math.h>
 #include <stdint.h>
-#include <stdio.h>
 
 #define BUCKET_SIZE Vec2(0.5f, 0.5f)
 
@@ -84,7 +84,8 @@ static void render_px(struct Vec2i px, struct Vec2 tx_pos,
     isize_t txl = Idx_2d_to_1d(phys_tx, tex->width);
 
     if (tex->texels[txl] != R_TRANSPARENT_IDX)
-        frame->pixels[idx] = R_cur_palette[tex->texels[txl]];
+        frame->pixels[idx] =
+            R_cur_palette[R_dist_fade(tex->texels[txl], depth)];
 }
 
 void M_render_thing(const struct M_Thing *self, const struct P_Player *player,

@@ -8,6 +8,7 @@
 #include "r_bsp.h"
 #include "r_def.h"
 #include "r_frame.h"
+#include "r_lighting.h"
 #include "r_palette.h"
 #include "tx_tex.h"
 #include "vec2.h"
@@ -139,7 +140,8 @@ static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
         if (frame->px_depths[idx] != FLT_MAX)
             continue;
         frame->px_depths[idx] = depth;
-        frame->pixels[idx] = R_cur_palette[tex->texels[txl_idx]];
+        frame->pixels[idx] =
+            R_cur_palette[R_dist_fade(tex->texels[txl_idx], depth)];
     }
 }
 
@@ -191,7 +193,8 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
         if (frame->px_depths[idx] != FLT_MAX)
             continue;
         frame->px_depths[idx] = depth;
-        frame->pixels[idx] = R_cur_palette[tex->texels[txl_idx]];
+        frame->pixels[idx] =
+            R_cur_palette[R_dist_fade(tex->texels[txl_idx], depth)];
     }
 }
 
