@@ -13,13 +13,25 @@
 #include <math.h>
 #include <stdint.h>
 
-struct M_Thing M_Thing(struct Vec3 pos, struct Vec2 size, isize_t tex)
+#define BUCKET_SIZE Vec2(0.5f, 0.5f)
+
+static void set_type_specifics(struct M_Thing *self)
+{
+    switch (self->type) {
+
+    case M_BUCKET_THING:
+        self->size = BUCKET_SIZE;
+        self->tex = 0;
+    }
+}
+
+struct M_Thing M_Thing(struct Vec3 pos, enum M_ThingType type)
 {
     struct M_Thing ret;
     ret.pos = pos;
     ret.yaw = 0.f;
-    ret.size = size;
-    ret.tex = tex;
+    ret.type = type;
+    set_type_specifics(&ret);
     return ret;
 }
 

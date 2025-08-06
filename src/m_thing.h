@@ -9,17 +9,28 @@
 
 struct P_Player;
 
+enum M_ThingType {
+
+    M_BUCKET_THING, // This, is a bucket.
+                    // Dear God..
+
+};
+
 struct M_Thing {
 
     struct Vec3 pos; // the middle of the thing
     float yaw;
 
-    struct Vec2 size;
+    enum M_ThingType type;
 
+    // type dependent attributes:
+    // not memory efficient but luckly this game isn't gonna be played on
+    // systems with like 2 bytes of ram.
     isize_t tex;
+    struct Vec2 size;
 };
 
-struct M_Thing M_Thing(struct Vec3 pos, struct Vec2 size, isize_t tex);
+struct M_Thing M_Thing(struct Vec3 pos, enum M_ThingType type);
 void M_render_thing(const struct M_Thing *self, const struct P_Player *player,
                     struct R_Frame *frame, const struct Tx_Tex *texs);
 

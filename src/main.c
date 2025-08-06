@@ -9,8 +9,8 @@
 #include "r_main.h"
 #include "screen.h"
 #include "t_ticks.h"
+#include "tx_load.h"
 #include "tx_tex.h"
-#include "vec2.h"
 #include "vec3.h"
 #include <assert.h>
 #include <stdint.h>
@@ -29,6 +29,8 @@ int main(int argc, char *argv[])
                  P_PLAYER_MASS * 1.5f, P_PLAYER_MASS * 1.3f, 3.);
 
     struct Tx_TexVec texs = Tx_TexVec();
+    struct Tx_TexVec thing_texs = Tx_load_things();
+
     // NOTE: DO NOT RESIZE THIS ARRAY AFTER LOADING THE MAP!
     // TODO: make this a fixed array instead of a vec
     struct M_SectorVec sects = M_SectorVec();
@@ -42,7 +44,7 @@ int main(int argc, char *argv[])
 
     struct M_ThingVec things = M_ThingVec();
     M_ThingVec_push_back(&things,
-                         M_Thing(Vec3(0.f, 5.f, -1.f), Vec2(0.5f, 0.5f), 6));
+                         M_Thing(Vec3(0.f, 5.f, -1.f), M_BUCKET_THING));
 
     long long prev_time = T_get_ms_tick();
     while (!Scr_should_close(&scr)) {
@@ -56,7 +58,7 @@ int main(int argc, char *argv[])
         P_update(&player, delta_time, &bsp, &things, &movers);
         M_run_movers(&movers, delta_time);
 
-        R_render_world(&player, &frame, &texs, &bsp, &things);
+        R_render_world(&player, &frame, &texs, &thing_texs, &bsp, &things);
 
         Scr_update(&scr, frame.pixels);
     }
@@ -64,6 +66,7 @@ int main(int argc, char *argv[])
     M_MoverVec_deinit(&movers, NULL);
     R_BSP_deinit(&bsp);
     M_SectorVec_deinit(&sects, M_Sector_deinit);
+    Tx_TexVec_deinit(&thing_texs, Tx_Tex_deinit);
     Tx_TexVec_deinit(&texs, Tx_Tex_deinit);
     R_Frame_deinit(&frame);
     Screen_deinit(&scr);

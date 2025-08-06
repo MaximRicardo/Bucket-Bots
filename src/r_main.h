@@ -7,5 +7,6 @@
 #include "tx_tex.h"
 
 void R_render_world(const struct P_Player *player, struct R_Frame *frame,
-                    const struct Tx_TexVec *texs, const struct R_BSP *bsp,
+                    const struct Tx_TexVec *texs,
+                    const struct Tx_TexVec *thing_texs, const struct R_BSP *bsp,
                     const struct M_ThingVec *things);

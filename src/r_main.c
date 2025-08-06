@@ -2,13 +2,15 @@
 #include "isize.h"
 #include "m_thing.h"
 #include "r_bsp.h"
+#include "tx_tex.h"
 
 void R_render_world(const struct P_Player *player, struct R_Frame *frame,
-                    const struct Tx_TexVec *texs, const struct R_BSP *bsp,
+                    const struct Tx_TexVec *texs,
+                    const struct Tx_TexVec *thing_texs, const struct R_BSP *bsp,
                     const struct M_ThingVec *things)
 {
     R_render_bsp(bsp, player, frame, texs);
 
     for (isize_t i = 0; i < things->size; ++i)
-        M_render_thing(&things->elems[i], player, frame, texs->elems);
+        M_render_thing(&things->elems[i], player, frame, thing_texs->elems);
 }
