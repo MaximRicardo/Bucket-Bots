@@ -227,8 +227,8 @@ static void render_portal_column(int32_t x, int32_t bottom, int32_t top,
         render_column(x, dest_top, top, dest_top_cam, top_cam, tex_x, tex, wall,
                       frame, depth);
     if (dest_bottom < bottom)
-        render_column(x, bottom, dest_bottom, dest_top_cam, top_cam, tex_x, tex,
-                      wall, frame, depth);
+        render_column(x, bottom, dest_bottom, dest_bottom_cam, bottom_cam,
+                      tex_x, tex, wall, frame, depth);
 }
 
 struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end, isize_t tex,
