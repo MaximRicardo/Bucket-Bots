@@ -39,7 +39,7 @@ int main(int argc, char *argv[])
     // NOTE: DO NOT RESIZE THIS ARRAY AFTER LOADING THE MAP!
     // TODO: make this a fixed array instead of a vec
     struct M_SectorVec sects = M_SectorVec();
-    M_load("../resources/testmap.txt", &sects, &texs);
+    M_load("../resources/map.txt", &sects, &texs);
 
     printf("creating BSP\n");
     struct R_BSP bsp = R_BSP(&sects);

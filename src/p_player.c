@@ -3,6 +3,7 @@
 #include "m_mover.h"
 #include "m_sector.h"
 #include "m_thing.h"
+#include "m_wall.h"
 #include "math_aabb.h"
 #include "math_fov.h"
 #include "math_funcs.h"
@@ -12,6 +13,7 @@
 #include "r_bsp.h"
 #include "vec2.h"
 #include "vec3.h"
+#include <stdio.h>
 
 #define INTERACT_DIST 2.f
 #define N_COLLISION_PASSES 3
@@ -259,11 +261,16 @@ void P_interact(struct P_Player *self, const struct R_BSP *bsp,
 
     struct Vec2 hit_p;
     struct M_Wall hit_wall;
-    if (!R_line_bsp_intersection(&line, P_bottom(self), P_top(self), bsp, true,
-                                 &hit_p, &hit_wall))
+    struct M_Sector *sect;
+    if (!R_line_bsp_intersection(&line, P_bottom(self), P_top(self), bsp, false,
+                                 &hit_p, &hit_wall)) {
         hit_p = p;
+        sect = R_get_point_sector(bsp, p);
+    } else {
+        sect = hit_wall.is_portal ? M_portal_dest(&hit_wall, bsp)
+                                  : hit_wall.parent;
+    }
 
-    struct M_Sector *sect = R_get_point_sector(bsp, p);
     if (!sect)
         return;
 
