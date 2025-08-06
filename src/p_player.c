@@ -267,8 +267,10 @@ void P_interact(struct P_Player *self, const struct R_BSP *bsp,
         hit_p = p;
         sect = R_get_point_sector(bsp, p);
     } else {
+        printf("wall is portal = %d\n", hit_wall.is_portal);
         sect = hit_wall.is_portal ? M_portal_dest(&hit_wall, bsp)
                                   : hit_wall.parent;
+        printf("move speed = %f\n", sect->move_speed);
     }
 
     if (!sect)

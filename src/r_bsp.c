@@ -235,11 +235,9 @@ static bool node_line_intersection(const struct R_BSPNode *node,
         struct M_Wall *wall = &node->walls.elems[i];
 
         // breaks collision for some reason idk
-        /*
         struct Math_Plane wall_plane = Math_wall_plane(wall);
         if (Math_point_behind(&wall_plane, line->start))
-            continue;*/
-
+            continue;
         if (ignore_portals && wall->is_portal &&
             skip_portal_coll(wall, line_bottom, line_top, bsp))
             continue;

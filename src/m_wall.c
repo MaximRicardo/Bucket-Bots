@@ -313,14 +313,8 @@ void M_render_wall(const struct M_Wall *wall, const struct P_Player *player,
                 wall->tex_scale.x,
             1.f);
 
-        if (wall->is_portal)
-            render_portal_column(x, col_bottom, col_top, bottom_cam, top_cam,
-                                 tex_x, &texs[wall->tex], wall, frame, bsp,
-                                 player, depth);
-        else
-            render_column(x, col_bottom, col_top, bottom_cam, top_cam, tex_x,
-                          &texs[wall->tex], wall, frame, depth);
-
+        // NOTE: THE FLOOR AND CEILING MUST BE RENDERED BEFORE THE WALL ITSELF
+        //       OR THINGS SOMETIMES BREAK!
         if (col_top - 1 >= 0)
             render_flat_column(x, col_top - 1, 0, frame, player,
                                wall->parent->top, &texs[wall->parent->ceil_tex],
@@ -329,6 +323,14 @@ void M_render_wall(const struct M_Wall *wall, const struct P_Player *player,
             render_flat_column(x, R_scr_height - 1, col_bottom + 1, frame,
                                player, wall->parent->bottom,
                                &texs[wall->parent->floor_tex], wall->parent);
+
+        if (wall->is_portal)
+            render_portal_column(x, col_bottom, col_top, bottom_cam, top_cam,
+                                 tex_x, &texs[wall->tex], wall, frame, bsp,
+                                 player, depth);
+        else
+            render_column(x, col_bottom, col_top, bottom_cam, top_cam, tex_x,
+                          &texs[wall->tex], wall, frame, depth);
     }
 }
 
