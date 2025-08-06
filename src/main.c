@@ -56,6 +56,7 @@ int main(int argc, char *argv[])
         R_clear_frame(&frame);
 
         P_update(&player, delta_time, &bsp, &things, &movers);
+        M_update_things(&things, &bsp);
         M_run_movers(&movers, delta_time);
 
         R_render_world(&player, &frame, &texs, &thing_texs, &bsp, &things);

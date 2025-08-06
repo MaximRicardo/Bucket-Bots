@@ -9,25 +9,33 @@
 #include "math_line.h"
 #include "math_plane.h"
 #include "p_input.h"
-#include "p_vals.h"
 #include "r_bsp.h"
 #include "vec2.h"
 #include "vec3.h"
-#include <stdio.h>
 
 #define INTERACT_DIST 2.f
 #define N_COLLISION_PASSES 3
 #define COLL_MOV_BACK_DIST 0.02f
 #define GROUNDED_EPSILON 0.01f
 
-static float player_bottom(const struct P_Player *self)
+static float player_bottom_at_z(float z)
 {
-    return self->pos.z - P_HITBOX_SIZE.z / 2.f;
+    return z - P_PLAYER_EYE_HEIGHT;
 }
 
-static float player_top(const struct P_Player *self)
+static float player_top_at_z(float z)
 {
-    return self->pos.z + P_HITBOX_SIZE.z / 2.f;
+    return z + (P_PLAYER_HEIGHT - P_PLAYER_EYE_HEIGHT);
+}
+
+float P_bottom(struct P_Player *self)
+{
+    return player_bottom_at_z(self->pos.z);
+}
+
+float P_top(struct P_Player *self)
+{
+    return player_top_at_z(self->pos.z);
 }
 
 struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
@@ -54,8 +62,9 @@ static struct Vec3 apply_map_collision(struct Vec3 old_pos, struct Vec3 new_pos,
         Vec3_to_Vec2(old_pos), Vec3_to_Vec2(P_HITBOX_SIZE));
     struct Vec2 movdist_2d = Vec3_to_Vec2(Vec3_sub(new_pos, old_pos));
 
-    float p_bottom = old_pos.z - P_HITBOX_SIZE.z / 2.f;
-    float p_top = old_pos.z + P_HITBOX_SIZE.z / 2.f;
+    float p_bottom =
+        player_bottom_at_z(old_pos.z) + P_PLAYER_LEDGE_CLIMB_HEIGHT;
+    float p_top = player_top_at_z(old_pos.z);
 
     struct Vec2 hit_p;
     struct M_Wall hit_wall;
@@ -75,16 +84,17 @@ static bool above_thing(struct Vec3 old_pos, struct Vec3 new_pos,
                         const struct M_Thing *thing)
 {
     float player_bottom =
-        MATH_MIN(old_pos.z, new_pos.z) - P_HITBOX_SIZE.z / 2.f;
-    float thing_top = thing->pos.z + thing->size.y / 2.f;
+        MATH_MIN(player_bottom_at_z(old_pos.z), player_bottom_at_z(new_pos.z));
+    float thing_top = thing->pos.z + thing->attribs.size.y / 2.f;
     return player_bottom > thing_top;
 }
 
 static bool below_thing(struct Vec3 old_pos, struct Vec3 new_pos,
                         const struct M_Thing *thing)
 {
-    float player_top = MATH_MIN(old_pos.z, new_pos.z) + P_HITBOX_SIZE.z / 2.f;
-    float thing_bottom = thing->pos.z - thing->size.y / 2.f;
+    float player_top =
+        MATH_MIN(player_top_at_z(old_pos.z), player_top_at_z(new_pos.z));
+    float thing_bottom = thing->pos.z - thing->attribs.size.y / 2.f;
     return player_top < thing_bottom;
 }
 
@@ -101,7 +111,8 @@ static struct Vec3 apply_thing_collision(struct Vec3 old_pos,
     struct Vec2 movdist_2d = Vec3_to_Vec2(Vec3_sub(new_pos, old_pos));
 
     struct Math_AABB2D thing_box = Math_AABB2D_from_center(
-        Vec3_to_Vec2(thing->pos), Vec2(thing->size.x, thing->size.x));
+        Vec3_to_Vec2(thing->pos),
+        Vec2(thing->attribs.size.x, thing->attribs.size.x));
 
     struct Vec2 hit_p;
     struct Math_Plane hit_plane;
@@ -248,8 +259,8 @@ void P_interact(struct P_Player *self, const struct R_BSP *bsp,
 
     struct Vec2 hit_p;
     struct M_Wall hit_wall;
-    if (!R_line_bsp_intersection(&line, player_bottom(self), player_top(self),
-                                 bsp, true, &hit_p, &hit_wall))
+    if (!R_line_bsp_intersection(&line, P_bottom(self), P_top(self), bsp, true,
+                                 &hit_p, &hit_wall))
         hit_p = p;
 
     struct M_Sector *sect = R_get_point_sector(bsp, p);

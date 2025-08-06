@@ -1,6 +1,7 @@
 #pragma once
 
 #include "isize.h"
+#include "r_bsp.h"
 #include "r_frame.h"
 #include "tx_tex.h"
 #include "vec2.h"
@@ -16,6 +17,15 @@ enum M_ThingType {
 
 };
 
+struct M_ThingAttribs {
+
+    struct Vec2 size;
+    isize_t tex;
+    bool has_gravity;
+};
+
+struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type);
+
 struct M_Thing {
 
     struct Vec3 pos; // the middle of the thing
@@ -26,13 +36,15 @@ struct M_Thing {
     // type dependent attributes:
     // not memory efficient but luckly this game isn't gonna be played on
     // systems with like 2 bytes of ram.
-    isize_t tex;
-    struct Vec2 size;
+    struct M_ThingAttribs attribs;
 };
 
 struct M_Thing M_Thing(struct Vec3 pos, enum M_ThingType type);
 void M_render_thing(const struct M_Thing *self, const struct P_Player *player,
                     struct R_Frame *frame, const struct Tx_Tex *texs);
+void M_update_thing(struct M_Thing *self, const struct R_BSP *bsp);
 
 VECTORIMPL_CREATE_STRUCT(M_ThingVec, struct M_Thing);
 DECLARE_VECTORIMPL_FUNCS(M_ThingVec, struct M_Thing)
+
+void M_update_things(struct M_ThingVec *things, const struct R_BSP *bsp);

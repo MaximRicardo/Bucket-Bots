@@ -12,17 +12,24 @@
 #include "vec3.h"
 #include <math.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #define BUCKET_SIZE Vec2(0.5f, 0.5f)
 
-static void set_type_specifics(struct M_Thing *self)
+struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
 {
-    switch (self->type) {
+    struct M_ThingAttribs ret;
+
+    switch (type) {
 
     case M_BUCKET_THING:
-        self->size = BUCKET_SIZE;
-        self->tex = 0;
+        ret.size = BUCKET_SIZE;
+        ret.tex = 0;
+        ret.has_gravity = true;
+        break;
     }
+
+    return ret;
 }
 
 struct M_Thing M_Thing(struct Vec3 pos, enum M_ThingType type)
@@ -31,7 +38,7 @@ struct M_Thing M_Thing(struct Vec3 pos, enum M_ThingType type)
     ret.pos = pos;
     ret.yaw = 0.f;
     ret.type = type;
-    set_type_specifics(&ret);
+    ret.attribs = M_ThingAttribs(ret.type);
     return ret;
 }
 
@@ -55,7 +62,7 @@ static void thing_scr_pos(const struct M_Thing *self,
     // cam space -> norm scr space
     struct Vec2 pos_nscr =
         Vec2_div(Vec2_mul_v(Vec2(pos_cam.x, pos_cam.z), mult), pos_cam.y);
-    struct Vec2 size_nscr = Vec2_div(self->size, pos_cam.y);
+    struct Vec2 size_nscr = Vec2_div(self->attribs.size, pos_cam.y);
 
     // norm scr space -> scr space
     *pos_scr = nscr_to_scr(pos_nscr);
@@ -107,10 +114,33 @@ void M_render_thing(const struct M_Thing *self, const struct P_Player *player,
             float t_x =
                 start_x == end_x ? 0.f : Math_norm_dist_i32(start_x, end_x, x);
 
-            render_px(Vec2i(x, y), Vec2(t_x, t_y), &texs[self->tex], frame,
-                      depth);
+            render_px(Vec2i(x, y), Vec2(t_x, t_y), &texs[self->attribs.tex],
+                      frame, depth);
         }
     }
+}
+
+static void apply_gravity(struct M_Thing *self, const struct R_BSP *bsp)
+{
+    // TODO: actually implement this
+
+    struct M_Sector *sect = R_get_point_sector(bsp, Vec3_to_Vec2(self->pos));
+    if (!sect)
+        return;
+
+    self->pos.z = sect->bottom + self->attribs.size.y;
+}
+
+void M_update_thing(struct M_Thing *self, const struct R_BSP *bsp)
+{
+    if (self->attribs.has_gravity)
+        apply_gravity(self, bsp);
+}
+
+void M_update_things(struct M_ThingVec *things, const struct R_BSP *bsp)
+{
+    for (isize_t i = 0; i < things->size; ++i)
+        M_update_thing(&things->elems[i], bsp);
 }
 
 DEFINE_VECTORIMPL_FUNCS(M_ThingVec, struct M_Thing)
