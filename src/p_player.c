@@ -2,6 +2,7 @@
 #include "isize.h"
 #include "m_mover.h"
 #include "m_sector.h"
+#include "math_aabb.h"
 #include "math_fov.h"
 #include "math_funcs.h"
 #include "math_line.h"
@@ -14,8 +15,18 @@
 
 #define INTERACT_DIST 2.f
 #define N_COLLISION_PASSES 3
-#define COLL_MOV_BACK_DIST 0.01f
+#define COLL_MOV_BACK_DIST 0.02f
 #define GROUNDED_EPSILON 0.01f
+
+static float player_bottom(const struct P_Player *self)
+{
+    return self->pos.z - P_HITBOX_SIZE.z / 2.f;
+}
+
+static float player_top(const struct P_Player *self)
+{
+    return self->pos.z + P_HITBOX_SIZE.z / 2.f;
+}
 
 struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
                          float move_force, float strafe_force, float turn_speed)
@@ -37,13 +48,17 @@ static struct Vec3 apply_colision(struct Vec3 old_pos, struct Vec3 new_pos,
 {
     struct Vec3 ret;
 
-    struct Math_Line mov_line =
-        Math_Line(Vec3_to_Vec2(old_pos), Vec3_to_Vec2(new_pos));
+    struct Math_AABB2D old_box = Math_AABB2D_from_center(
+        Vec3_to_Vec2(old_pos), Vec3_to_Vec2(P_HITBOX_SIZE));
+    struct Vec2 movdist_2d = Vec3_to_Vec2(Vec3_sub(new_pos, old_pos));
+
+    float p_bottom = old_pos.z - P_HITBOX_SIZE.z / 2.f;
+    float p_top = old_pos.z + P_HITBOX_SIZE.z / 2.f;
 
     struct Vec2 hit_p;
     struct M_Wall hit_wall;
-    if (R_line_intersection(&mov_line, old_pos.z, bsp, true, &hit_p, &hit_wall,
-                            P_HITBOX_SIZE)) {
+    if (R_moving_aabb2d_bsp_intersection(&old_box, movdist_2d, p_bottom, p_top,
+                                         bsp, true, &hit_p, &hit_wall)) {
         struct Math_Plane plane = Math_wall_plane(&hit_wall);
         hit_p = Vec2_add(hit_p, Vec2_mul(plane.normal, COLL_MOV_BACK_DIST));
         ret = Vec3(hit_p.x, hit_p.y, new_pos.z);
@@ -171,8 +186,8 @@ void P_interact(struct P_Player *self, const struct R_BSP *bsp,
 
     struct Vec2 hit_p;
     struct M_Wall hit_wall;
-    if (!R_line_intersection(&line, self->pos.z, bsp, true, &hit_p, &hit_wall,
-                             Vec3(0.01f, 0.01f, 0.01f)))
+    if (!R_line_bsp_intersection(&line, player_bottom(self), player_top(self),
+                                 bsp, true, &hit_p, &hit_wall))
         hit_p = p;
 
     struct M_Sector *sect = R_get_point_sector(bsp, p);

@@ -99,3 +99,5 @@ void M_render_thing(const struct M_Thing *self, const struct P_Player *player,
         }
     }
 }
+
+DEFINE_VECTORIMPL_FUNCS(M_ThingVec, struct M_Thing)

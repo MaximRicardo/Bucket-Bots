@@ -2,6 +2,7 @@
 
 #include "isize.h"
 #include "m_sector.h"
+#include "math_aabb.h"
 #include "math_line.h"
 #include "math_plane.h"
 #include "math_ray.h"
@@ -36,11 +37,17 @@ void R_render_bsp(const struct R_BSP *self, const struct P_Player *player,
                   struct R_Frame *frame, const struct Tx_TexVec *texs);
 isize_t R_highest_depth(const struct R_BSP *self);
 struct M_Sector *R_get_point_sector(const struct R_BSP *bsp, struct Vec2 p);
-bool R_ray2d_intersection(const struct Math_Ray2D *ray, float height,
-                          const struct R_BSP *bsp, bool ignore_portals,
-                          struct Vec2 *hit_p, struct M_Wall *hit_wall,
-                          struct Vec3 hitbox_size);
-bool R_line_intersection(const struct Math_Line *line, float height,
-                         const struct R_BSP *bsp, bool ignore_portals,
-                         struct Vec2 *hit_p, struct M_Wall *hit_wall,
-                         struct Vec3 hitbox_size);
+bool R_ray2d_bsp_intersection(const struct Math_Ray2D *ray, float bottom,
+                              float top, const struct R_BSP *bsp,
+                              bool ignore_portals, struct Vec2 *hit_p,
+                              struct M_Wall *hit_wall);
+bool R_line_bsp_intersection(const struct Math_Line *line, float bottom,
+                             float top, const struct R_BSP *bsp,
+                             bool ignore_portals, struct Vec2 *hit_p,
+                             struct M_Wall *hit_wall);
+bool R_moving_aabb2d_bsp_intersection(const struct Math_AABB2D *box,
+                                      struct Vec2 move_dist, float bottom,
+                                      float top, const struct R_BSP *bsp,
+                                      bool ignore_portals,
+                                      struct Vec2 *hit_center,
+                                      struct M_Wall *hit_wall);

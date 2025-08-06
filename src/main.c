@@ -6,6 +6,7 @@
 #include "p_player.h"
 #include "r_bsp.h"
 #include "r_frame.h"
+#include "r_main.h"
 #include "screen.h"
 #include "t_ticks.h"
 #include "tx_tex.h"
@@ -39,7 +40,9 @@ int main(int argc, char *argv[])
 
     struct M_MoverVec movers = M_MoverVec();
 
-    struct M_Thing thing = M_Thing(Vec3(0.f, 5.f, -1.f), Vec2(1.f, 1.f), 6);
+    struct M_ThingVec things = M_ThingVec();
+    M_ThingVec_push_back(&things,
+                         M_Thing(Vec3(0.f, 5.f, -1.f), Vec2(1.f, 1.f), 6));
 
     long long prev_time = T_get_ms_tick();
     while (!Scr_should_close(&scr)) {
@@ -53,8 +56,7 @@ int main(int argc, char *argv[])
         P_update(&player, delta_time, &bsp, &movers);
         M_run_movers(&movers, delta_time);
 
-        R_render_bsp(&bsp, &player, &frame, &texs);
-        M_render_thing(&thing, &player, &frame, texs.elems);
+        R_render_world(&player, &frame, &texs, &bsp, &things);
 
         Scr_update(&scr, frame.pixels);
     }
