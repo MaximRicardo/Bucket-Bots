@@ -95,7 +95,10 @@ static void read_sector(struct M_SectorVec *sects)
 {
     const char *line = strtok(NULL, "\n");
     isize_t n = 0;
-    struct M_Sector new = M_Sector(0.f, 0.f, 0.f, 0.f, 0, 0);
+    // default init to allocate all the required vectors and such.
+    // also errors whenver i change anything in M_Sector and forget to update
+    // this function which is a nice reminder to.
+    struct M_Sector new = M_Sector(0.f, 0.f, 0.f, 0.f, 0.f, 0, 0);
     isize_t n_walls = -1;
     while (line) {
         if (skip_line(line)) {
@@ -110,8 +113,7 @@ static void read_sector(struct M_SectorVec *sects)
         } else if (n == 2) {
             sscanf(line, "%" ISIZE_FMT, &new.ceil_tex);
         } else if (n == 3) {
-            float brightness; // unused for now
-            sscanf(line, "%f", &brightness);
+            sscanf(line, "%f", &new.brightness);
         } else if (n == 4) {
             sscanf(line, "%" ISIZE_FMT, &n_walls);
         } else if (n >= 5) {

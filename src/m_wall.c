@@ -110,7 +110,8 @@ static struct Vec3 flat_coords_to_world_coords(float flat_height,
 static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
                                struct R_Frame *frame,
                                const struct P_Player *camera, float flat_height,
-                               const struct Tx_Tex *tex)
+                               const struct Tx_Tex *tex,
+                               const struct M_Sector *parent)
 {
     assert(bottom >= top);
     if (x < 0 || x >= R_scr_width)
@@ -140,8 +141,8 @@ static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
         if (frame->px_depths[idx] != FLT_MAX)
             continue;
         frame->px_depths[idx] = depth;
-        frame->pixels[idx] =
-            R_cur_palette[R_dist_fade(tex->texels[txl_idx], depth)];
+        frame->pixels[idx] = R_cur_palette[R_apply_lighting(
+            tex->texels[txl_idx], depth, parent)];
     }
 }
 
@@ -193,8 +194,8 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
         if (frame->px_depths[idx] != FLT_MAX)
             continue;
         frame->px_depths[idx] = depth;
-        frame->pixels[idx] =
-            R_cur_palette[R_dist_fade(tex->texels[txl_idx], depth)];
+        frame->pixels[idx] = R_cur_palette[R_apply_lighting(
+            tex->texels[txl_idx], depth, wall->parent)];
     }
 }
 
@@ -322,12 +323,12 @@ void M_render_wall(const struct M_Wall *wall, const struct P_Player *player,
 
         if (col_top - 1 >= 0)
             render_flat_column(x, col_top - 1, 0, frame, player,
-                               wall->parent->top,
-                               &texs[wall->parent->ceil_tex]);
+                               wall->parent->top, &texs[wall->parent->ceil_tex],
+                               wall->parent);
         if (col_bottom + 1 < R_scr_height)
             render_flat_column(x, R_scr_height - 1, col_bottom + 1, frame,
                                player, wall->parent->bottom,
-                               &texs[wall->parent->floor_tex]);
+                               &texs[wall->parent->floor_tex], wall->parent);
     }
 }
 

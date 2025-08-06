@@ -17,6 +17,8 @@ struct M_Sector {
     float b_top;
     float move_speed;
 
+    float brightness;
+
     // false by default
     bool activated;
 
@@ -27,7 +29,8 @@ struct M_Sector {
 };
 
 struct M_Sector M_Sector(float a_bottom, float a_top, float b_bottom,
-                         float b_top, isize_t floor_tex, isize_t ceil_tex);
+                         float b_top, float brightness, isize_t floor_tex,
+                         isize_t ceil_tex);
 void M_Sector_deinit(struct M_Sector *self);
 
 VECTORIMPL_CREATE_STRUCT(M_SectorVec, struct M_Sector);

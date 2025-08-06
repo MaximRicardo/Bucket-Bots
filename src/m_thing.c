@@ -1,9 +1,11 @@
 #include "m_thing.h"
 #include "idx_index.h"
 #include "isize.h"
+#include "m_sector.h"
 #include "math_funcs.h"
 #include "math_plane.h"
 #include "p_player.h"
+#include "r_bsp.h"
 #include "r_def.h"
 #include "r_lighting.h"
 #include "r_palette.h"
@@ -73,7 +75,7 @@ static void thing_scr_pos(const struct M_Thing *self,
 
 static void render_px(struct Vec2i px, struct Vec2 tx_pos,
                       const struct Tx_Tex *tex, struct R_Frame *frame,
-                      float depth)
+                      float depth, const struct M_Sector *sect)
 {
     isize_t idx = Idx_2d_to_1d(px, R_scr_width);
     if (frame->px_depths[idx] <= depth)
@@ -85,12 +87,18 @@ static void render_px(struct Vec2i px, struct Vec2 tx_pos,
 
     if (tex->texels[txl] != R_TRANSPARENT_IDX)
         frame->pixels[idx] =
-            R_cur_palette[R_dist_fade(tex->texels[txl], depth)];
+            R_cur_palette[R_apply_lighting(tex->texels[txl], depth, sect)];
 }
 
 void M_render_thing(const struct M_Thing *self, const struct P_Player *player,
-                    struct R_Frame *frame, const struct Tx_Tex *texs)
+                    struct R_Frame *frame, const struct Tx_Tex *texs,
+                    const struct R_BSP *bsp)
 {
+    const struct M_Sector *sect =
+        R_get_point_sector(bsp, Vec3_to_Vec2(self->pos));
+    if (!sect)
+        return;
+
     struct Math_Plane plr_plane = Math_player_plane(player);
     float depth = Math_signed_perp_dist(&plr_plane, Vec3_to_Vec2(self->pos));
     if (depth < R_y_near)
@@ -116,7 +124,7 @@ void M_render_thing(const struct M_Thing *self, const struct P_Player *player,
                 start_x == end_x ? 0.f : Math_norm_dist_i32(start_x, end_x, x);
 
             render_px(Vec2i(x, y), Vec2(t_x, t_y), &texs[self->attribs.tex],
-                      frame, depth);
+                      frame, depth, sect);
         }
     }
 }
