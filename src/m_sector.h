@@ -20,7 +20,7 @@ struct M_Sector {
     // false by default
     bool activated;
 
-    struct M_WallVec walls;
+    struct M_WallVec walls; // pre bsp splitting
 
     isize_t floor_tex;
     isize_t ceil_tex;

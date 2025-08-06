@@ -8,7 +8,7 @@
 
 struct Tx_Tex {
 
-    struct ColorRGBA *texels;
+    uint8_t *texels;
     int32_t width;
     int32_t height;
 };

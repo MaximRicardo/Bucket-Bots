@@ -1,10 +1,10 @@
 #include "m_thing.h"
-#include "color.h"
 #include "idx_index.h"
 #include "isize.h"
 #include "math_funcs.h"
 #include "math_plane.h"
 #include "r_def.h"
+#include "r_palette.h"
 #include "tx_tex.h"
 #include "vec2.h"
 #include "vec2i.h"
@@ -63,9 +63,8 @@ static void render_px(struct Vec2i px, struct Vec2 tx_pos,
     struct Vec2i phys_tx = Tx_norm_to_phys(tex, tx_pos);
     isize_t txl = Idx_2d_to_1d(phys_tx, tex->width);
 
-    struct ColorRGBA color = tex->texels[txl];
-    if (!Color_is_transparent(color))
-        frame->pixels[idx] = tex->texels[txl];
+    if (tex->texels[txl] != R_TRANSPARENT_IDX)
+        frame->pixels[idx] = R_cur_palette[tex->texels[txl]];
 }
 
 void M_render_thing(const struct M_Thing *self, const struct P_Player *player,

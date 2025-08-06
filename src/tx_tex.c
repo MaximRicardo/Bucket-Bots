@@ -2,6 +2,7 @@
 #include "color.h"
 #include "err_funcs.h"
 #include "isize.h"
+#include "r_palette.h"
 #include "vector.h"
 #include <stdint.h>
 #include <stdlib.h>
@@ -29,7 +30,9 @@ struct Tx_Tex Tx_Tex(const char *path)
 
     for (isize_t i = 0; i < n_texels; ++i) {
         isize_t off = i * n_channels;
-        ret.texels[i] = ColorRGBA_no_a(data[off], data[off + 1], data[off + 2]);
+        struct ColorRGBA c =
+            ColorRGBA_no_a(data[off], data[off + 1], data[off + 2]);
+        ret.texels[i] = R_closest_pal_color(R_DEFAULT_PALETTE, c);
     }
     free(data);
 
