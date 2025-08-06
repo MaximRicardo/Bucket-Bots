@@ -1,10 +1,13 @@
 #pragma once
 
 #include "isize.h"
-#include "p_player.h"
 #include "r_frame.h"
+#include "tx_tex.h"
+#include "vec2.h"
 #include "vec3.h"
 #include "vector.h"
+
+struct P_Player;
 
 struct M_Thing {
 

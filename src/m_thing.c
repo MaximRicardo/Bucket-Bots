@@ -3,6 +3,7 @@
 #include "isize.h"
 #include "math_funcs.h"
 #include "math_plane.h"
+#include "p_player.h"
 #include "r_def.h"
 #include "r_palette.h"
 #include "tx_tex.h"

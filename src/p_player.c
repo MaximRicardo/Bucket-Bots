@@ -2,6 +2,7 @@
 #include "isize.h"
 #include "m_mover.h"
 #include "m_sector.h"
+#include "m_thing.h"
 #include "math_aabb.h"
 #include "math_fov.h"
 #include "math_funcs.h"
@@ -43,8 +44,8 @@ struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
     return ret;
 }
 
-static struct Vec3 apply_colision(struct Vec3 old_pos, struct Vec3 new_pos,
-                                  const struct R_BSP *bsp)
+static struct Vec3 apply_map_collision(struct Vec3 old_pos, struct Vec3 new_pos,
+                                       const struct R_BSP *bsp)
 {
     struct Vec3 ret;
 
@@ -69,6 +70,38 @@ static struct Vec3 apply_colision(struct Vec3 old_pos, struct Vec3 new_pos,
     return ret;
 }
 
+static struct Vec3 apply_thing_collision(struct Vec3 old_pos,
+                                         struct Vec3 new_pos,
+                                         const struct M_Thing *thing)
+{
+    struct Math_AABB2D old_box = Math_AABB2D_from_center(
+        Vec3_to_Vec2(old_pos), Vec3_to_Vec2(P_HITBOX_SIZE));
+    struct Vec2 movdist_2d = Vec3_to_Vec2(Vec3_sub(new_pos, old_pos));
+
+    struct Math_AABB2D thing_box = Math_AABB2D_from_center(
+        Vec3_to_Vec2(thing->pos), Vec2(thing->size.x, thing->size.x));
+
+    struct Vec2 hit_p;
+    struct Math_Plane hit_plane;
+    if (Math_aabb2d_collision(&old_box, movdist_2d, &thing_box, &hit_p,
+                              &hit_plane)) {
+        hit_p = Vec2_add(hit_p, Vec2_mul(hit_plane.normal, COLL_MOV_BACK_DIST));
+        return Vec3(hit_p.x, hit_p.y, new_pos.z);
+    } else
+        return new_pos;
+}
+
+static struct Vec3 apply_things_collision(struct Vec3 old_pos,
+                                          struct Vec3 new_pos,
+                                          const struct M_ThingVec *things)
+{
+    for (isize_t i = 0; i < things->size; ++i) {
+        new_pos = apply_thing_collision(old_pos, new_pos, &things->elems[i]);
+    }
+
+    return new_pos;
+}
+
 void P_apply_force(struct P_Player *self, struct Vec3 force)
 {
     struct Vec3 accel = Vec3_div(force, P_PLAYER_MASS);
@@ -91,8 +124,13 @@ static void limit_player_z(struct P_Player *self, const struct R_BSP *bsp)
 {
     const struct M_Sector *sect =
         R_get_point_sector(bsp, Vec3_to_Vec2(self->pos));
-    if (!sect)
+    if (!sect) {
+        // fixes an issue with falling through the floor when too close to a
+        // wall
+        self->vel.z = MATH_MAX(self->vel.z, 0.f);
+
         return;
+    }
 
     float eye_bottom = sect->bottom + P_PLAYER_EYE_HEIGHT;
     float eye_top = sect->top - (P_PLAYER_HEIGHT - P_PLAYER_EYE_HEIGHT);
@@ -116,7 +154,7 @@ static void update_pos(struct P_Player *self, float delta_time,
 }
 
 void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
-              struct M_MoverVec *movers)
+              const struct M_ThingVec *things, struct M_MoverVec *movers)
 {
     struct Vec3 forward_force =
         Vec2_to_Vec3(Vec2_mul(P_forward_vec(self), self->move_force));
@@ -141,7 +179,8 @@ void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
     apply_friction(self); // the friction is applied for the next frame
 
     for (isize_t i = 0; i < N_COLLISION_PASSES; ++i)
-        self->pos = apply_colision(old_pos, self->pos, bsp);
+        self->pos = apply_map_collision(old_pos, self->pos, bsp);
+    self->pos = apply_things_collision(old_pos, self->pos, things);
 
     float rot_dist = self->turn_speed * delta_time;
     if (P_key_down(P_KEY_LEFT))

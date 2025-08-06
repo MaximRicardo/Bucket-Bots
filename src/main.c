@@ -42,7 +42,7 @@ int main(int argc, char *argv[])
 
     struct M_ThingVec things = M_ThingVec();
     M_ThingVec_push_back(&things,
-                         M_Thing(Vec3(0.f, 5.f, -1.f), Vec2(1.f, 1.f), 6));
+                         M_Thing(Vec3(0.f, 5.f, -1.f), Vec2(0.5f, 0.5f), 6));
 
     long long prev_time = T_get_ms_tick();
     while (!Scr_should_close(&scr)) {
@@ -53,7 +53,7 @@ int main(int argc, char *argv[])
 
         R_clear_frame(&frame);
 
-        P_update(&player, delta_time, &bsp, &movers);
+        P_update(&player, delta_time, &bsp, &things, &movers);
         M_run_movers(&movers, delta_time);
 
         R_render_world(&player, &frame, &texs, &bsp, &things);

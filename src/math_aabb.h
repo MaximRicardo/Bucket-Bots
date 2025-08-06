@@ -1,8 +1,10 @@
 #pragma once
 
 #include "math_line.h"
+#include "math_plane.h"
 #include "vec2.h"
 #include "vec3.h"
+#include <stdbool.h>
 
 struct Math_AABB2D {
 
@@ -17,6 +19,12 @@ struct Math_AABB2D Math_AABB2D_from_center(struct Vec2 center,
 void Math_aabb2d_lines(struct Math_AABB2D *self, struct Math_Line lines[4]);
 void Math_aabb2d_vertices(const struct Math_AABB2D *self, struct Vec2 vs[4]);
 struct Vec2 Math_aabb2d_center(const struct Math_AABB2D *self);
+// hit_plane is set to the plane of the line of other that self collided with
+bool Math_aabb2d_collision(const struct Math_AABB2D *self,
+                           struct Vec2 self_movedist,
+                           const struct Math_AABB2D *other,
+                           struct Vec2 *hit_center,
+                           struct Math_Plane *hit_plane);
 
 struct Math_AABB3D {
 
