@@ -80,6 +80,17 @@ static void read_textures(struct Tx_TexVec *texs, const char *base_dir)
     }
 }
 
+static struct Vec2 set_wall_tex_scale(struct Vec2 start, struct Vec2 end,
+                                      const struct M_Sector *parent,
+                                      bool tex_stretches_hor,
+                                      bool tex_stretches_ver)
+{
+    struct Vec2 ret;
+    ret.x = tex_stretches_hor ? Vec2_dist(start, end) : 2.f;
+    ret.y = tex_stretches_ver ? parent->top - parent->bottom : 2.f;
+    return ret;
+}
+
 static void read_sector(struct M_SectorVec *sects)
 {
     const char *line = strtok(NULL, "\n");
@@ -106,16 +117,18 @@ static void read_sector(struct M_SectorVec *sects)
         } else if (n >= 5) {
             struct Vec2 start, end;
             int is_portal;
+            int render_portal_wall; // unused
             isize_t tex;
-            // these are unused
-            int render_portal_wall, tex_stretches_hor, tex_stretches_ver;
+            int tex_stretches_hor, tex_stretches_ver;
             sscanf(line, "%f %f %f %f %d %d %" ISIZE_FMT " %d %d", &start.x,
                    &start.y, &end.x, &end.y, &is_portal, &render_portal_wall,
                    &tex, &tex_stretches_hor, &tex_stretches_ver);
+            struct Vec2 scale = set_wall_tex_scale(
+                start, end, &new, tex_stretches_hor, tex_stretches_ver);
             // the wall parents will be set later
             M_WallVec_push_back(&new.walls,
-                                M_Wall(start, end, tex, Vec2(0.f, 0.f),
-                                       Vec2(2.f, 2.f), is_portal, NULL));
+                                M_Wall(start, end, tex, Vec2(0.f, 0.f), scale,
+                                       is_portal, NULL));
         }
 
         ++n;
