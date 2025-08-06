@@ -66,14 +66,6 @@ int main(int argc, char *argv[])
 
         R_render_world(&player, &frame, &texs, &thing_texs, &bsp, &things);
 
-        for (isize_t y = 0; y < R_PALETTE_HEIGHT; ++y) {
-            for (isize_t x = 0; x < R_PALETTE_WIDTH; ++x) {
-                isize_t pal_idx = Idx_2d_to_1d(Vec2i(x, y), R_PALETTE_WIDTH);
-                isize_t idx = Idx_2d_to_1d(Vec2i(x, y), R_scr_width);
-                frame.pixels[idx] = R_cur_palette[pal_idx];
-            }
-        }
-
         Scr_update(&scr, frame.pixels);
     }
 
