@@ -233,10 +233,10 @@ static bool node_line_intersection(const struct R_BSPNode *node,
 {
     for (isize_t i = 0; i < node->walls.size; ++i) {
         struct M_Wall *wall = &node->walls.elems[i];
-        struct Math_Plane wall_plane = Math_wall_plane(wall);
 
         // breaks collision for some reason idk
         /*
+        struct Math_Plane wall_plane = Math_wall_plane(wall);
         if (Math_point_behind(&wall_plane, line->start))
             continue;*/
 
@@ -350,6 +350,8 @@ static bool closest_aabb2d_line_intersection(
     return hit;
 }
 
+// FIXME: this is absolute garbage but it mostly works so i'll just hope no one
+//        stumbles into the million bugs this function has.
 bool R_moving_aabb2d_bsp_intersection(const struct Math_AABB2D *box,
                                       struct Vec2 move_dist, float bottom,
                                       float top, const struct R_BSP *bsp,
