@@ -16,7 +16,7 @@
 #include <math.h>
 #include <stdint.h>
 
-#define BUCKET_SIZE Vec2(0.5f, 0.5f)
+#define BUCKET_SIZE Vec2(1.f, 1.f)
 
 struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
 {
@@ -69,8 +69,8 @@ static void thing_scr_pos(const struct M_Thing *self,
     // norm scr space -> scr space
     *pos_scr = nscr_to_scr(pos_nscr);
     *size_scr =
-        Vec2_to_Vec2i(Vec2_mul_v(size_nscr, Vec2(R_scr_width * 2.f * mult.x,
-                                                 R_scr_height * 2.f * mult.y)));
+        Vec2_to_Vec2i(Vec2_mul_v(size_nscr, Vec2(R_scr_width / 2.f * mult.x,
+                                                 R_scr_height / 2.f * mult.y)));
 }
 
 static void render_px(struct Vec2i px, struct Vec2 tx_pos,
@@ -131,13 +131,13 @@ void M_render_thing(const struct M_Thing *self, const struct P_Player *player,
 
 static void apply_gravity(struct M_Thing *self, const struct R_BSP *bsp)
 {
-    // TODO: actually implement this
+    // TODO: actually implement this properly
 
     struct M_Sector *sect = R_get_point_sector(bsp, Vec3_to_Vec2(self->pos));
     if (!sect)
         return;
 
-    self->pos.z = sect->bottom + self->attribs.size.y;
+    self->pos.z = sect->bottom + self->attribs.size.y / 2.f;
 }
 
 void M_update_thing(struct M_Thing *self, const struct R_BSP *bsp)

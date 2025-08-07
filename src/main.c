@@ -1,25 +1,36 @@
-#include "idx_index.h"
 #include "isize.h"
 #include "m_load.h"
 #include "m_mover.h"
 #include "m_sector.h"
 #include "m_thing.h"
 #include "math_funcs.h"
+#include "p_input.h"
 #include "p_player.h"
 #include "r_bsp.h"
-#include "r_def.h"
 #include "r_frame.h"
 #include "r_main.h"
-#include "r_palette.h"
 #include "screen.h"
 #include "t_ticks.h"
 #include "tx_load.h"
 #include "tx_tex.h"
-#include "vec2i.h"
 #include "vec3.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
+
+static void reload_map(struct M_SectorVec *sects, struct Tx_TexVec *texs,
+                       struct R_BSP *bsp)
+{
+    R_BSP_deinit(bsp);
+    M_SectorVec_deinit(sects, M_Sector_deinit);
+    *sects = M_SectorVec();
+    Tx_TexVec_deinit(texs, Tx_Tex_deinit);
+    *texs = Tx_TexVec();
+
+    M_load("../resources/map.txt", sects, texs);
+
+    *bsp = R_BSP(sects);
+}
 
 int main(int argc, char *argv[])
 {
@@ -36,7 +47,7 @@ int main(int argc, char *argv[])
     struct Tx_TexVec texs = Tx_TexVec();
     struct Tx_TexVec thing_texs = Tx_load_things();
 
-    // NOTE: DO NOT RESIZE THIS ARRAY AFTER LOADING THE MAP!
+    // NOTE: DO NOT RESIZE THIS ARRAY OUTSIDE OF LOADING THE MAP!
     // TODO: make this a fixed array instead of a vec
     struct M_SectorVec sects = M_SectorVec();
     M_load("../resources/map.txt", &sects, &texs);
@@ -49,7 +60,7 @@ int main(int argc, char *argv[])
 
     struct M_ThingVec things = M_ThingVec();
     M_ThingVec_push_back(&things,
-                         M_Thing(Vec3(0.f, 5.f, -1.f), M_BUCKET_THING));
+                         M_Thing(Vec3(0.f, -2.f, -1.f), M_BUCKET_THING));
 
     long long prev_time = T_get_ms_tick();
     while (!Scr_should_close(&scr)) {
@@ -59,6 +70,9 @@ int main(int argc, char *argv[])
         prev_time = T_get_ms_tick();
 
         R_clear_frame(&frame);
+
+        if (P_key_pressed(P_KEY_R))
+            reload_map(&sects, &texs, &bsp);
 
         P_update(&player, delta_time, &bsp, &things, &movers);
         M_update_things(&things, &bsp);
