@@ -3,6 +3,7 @@
 #include "m_mover.h"
 #include "r_bsp.h"
 #include "vec3.h"
+#include <stdint.h>
 
 #define P_PLAYER_MASS 70
 #define P_PLAYER_FRICTION_COEF 0.90625f
@@ -29,6 +30,9 @@ struct P_Player {
     float move_force;
     float strafe_force;
     float turn_speed;
+
+    int32_t health;
+    int32_t armor;
 };
 
 struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
@@ -37,7 +41,7 @@ struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
 
 void P_apply_force(struct P_Player *self, struct Vec3 force);
 void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
-              const struct M_ThingVec *things, struct M_MoverVec *movers);
+              struct M_ThingVec *things, struct M_MoverVec *movers);
 bool P_grounded(struct P_Player *self, const struct R_BSP *bsp);
 struct Vec2 P_forward_vec(const struct P_Player *self);
 struct Vec2 P_right_vec(const struct P_Player *self);

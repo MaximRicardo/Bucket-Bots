@@ -18,6 +18,13 @@
 
 #define BUCKET_SIZE Vec2(1.f, 1.f)
 
+static bool pickup_bucket(struct M_Thing *self, struct P_Player *player)
+{
+    self->disabled = true;
+    player->armor += 25;
+    return true;
+}
+
 struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
 {
     struct M_ThingAttribs ret;
@@ -28,6 +35,7 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
         ret.size = BUCKET_SIZE;
         ret.tex = 0;
         ret.has_gravity = true;
+        ret.pickup = pickup_bucket;
         break;
     }
 
@@ -39,6 +47,7 @@ struct M_Thing M_Thing(struct Vec3 pos, enum M_ThingType type)
     struct M_Thing ret;
     ret.pos = pos;
     ret.yaw = 0.f;
+    ret.disabled = false;
     ret.type = type;
     ret.attribs = M_ThingAttribs(ret.type);
     return ret;

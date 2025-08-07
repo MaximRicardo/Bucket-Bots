@@ -11,7 +11,10 @@ void R_render_world(const struct P_Player *player, struct R_Frame *frame,
 {
     R_render_bsp(bsp, player, frame, texs);
 
-    for (isize_t i = 0; i < things->size; ++i)
+    for (isize_t i = 0; i < things->size; ++i) {
+        if (things->elems[i].disabled)
+            continue;
         M_render_thing(&things->elems[i], player, frame, thing_texs->elems,
                        bsp);
+    }
 }

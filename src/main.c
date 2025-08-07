@@ -1,3 +1,4 @@
+#include "color.h"
 #include "isize.h"
 #include "m_load.h"
 #include "m_mover.h"
@@ -8,13 +9,16 @@
 #include "p_player.h"
 #include "r_bsp.h"
 #include "r_frame.h"
+#include "r_io.h"
 #include "r_main.h"
 #include "screen.h"
 #include "t_ticks.h"
 #include "tx_load.h"
 #include "tx_tex.h"
+#include "vec2i.h"
 #include "vec3.h"
 #include <assert.h>
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
 
@@ -78,6 +82,12 @@ int main(int argc, char *argv[])
         M_run_movers(&movers, delta_time);
 
         R_render_world(&player, &frame, &texs, &thing_texs, &bsp, &things);
+
+        R_txt_color = ColorRGBA_no_a(255, 255, 255);
+        R_txt_cursor = Vec2i(0, 0);
+        R_printf(&frame, "fps = %f\n", 1.f / delta_time);
+        R_txt_color = ColorRGBA_no_a(0, 255, 0);
+        R_printf(&frame, "armor = %" PRId32 "\n", player.armor);
 
         Scr_update(&scr, frame.pixels);
     }

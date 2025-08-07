@@ -10,6 +10,8 @@
 
 struct P_Player;
 
+struct M_Thing;
+
 enum M_ThingType {
 
     M_BUCKET_THING, // This, is a bucket.
@@ -22,6 +24,8 @@ struct M_ThingAttribs {
     struct Vec2 size;
     isize_t tex;
     bool has_gravity;
+    // returns false if the item can't be picked up
+    bool (*pickup)(struct M_Thing *self, struct P_Player *player);
 };
 
 struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type);
@@ -30,6 +34,8 @@ struct M_Thing {
 
     struct Vec3 pos; // the middle of the thing
     float yaw;
+
+    bool disabled;
 
     enum M_ThingType type;
 

@@ -13,7 +13,6 @@
 #include "r_bsp.h"
 #include "vec2.h"
 #include "vec3.h"
-#include <stdio.h>
 
 #define INTERACT_DIST 2.f
 #define N_COLLISION_PASSES 3
@@ -52,6 +51,8 @@ struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
     ret.move_force = move_force;
     ret.strafe_force = strafe_force;
     ret.turn_speed = turn_speed;
+    ret.health = 100;
+    ret.armor = 0;
     return ret;
 }
 
@@ -102,7 +103,8 @@ static bool below_thing(struct Vec3 old_pos, struct Vec3 new_pos,
 
 static struct Vec3 apply_thing_collision(struct Vec3 old_pos,
                                          struct Vec3 new_pos,
-                                         const struct M_Thing *thing)
+                                         struct M_Thing *thing,
+                                         struct P_Player *player)
 {
     if (above_thing(old_pos, new_pos, thing) ||
         below_thing(old_pos, new_pos, thing))
@@ -120,6 +122,8 @@ static struct Vec3 apply_thing_collision(struct Vec3 old_pos,
     struct Math_Plane hit_plane;
     if (Math_aabb2d_collision(&old_box, movdist_2d, &thing_box, &hit_p,
                               &hit_plane)) {
+        if (thing->attribs.pickup(thing, player))
+            return new_pos;
         hit_p = Vec2_add(hit_p, Vec2_mul(hit_plane.normal, COLL_MOV_BACK_DIST));
         return Vec3(hit_p.x, hit_p.y, new_pos.z);
     } else
@@ -128,10 +132,14 @@ static struct Vec3 apply_thing_collision(struct Vec3 old_pos,
 
 static struct Vec3 apply_things_collision(struct Vec3 old_pos,
                                           struct Vec3 new_pos,
-                                          const struct M_ThingVec *things)
+                                          struct M_ThingVec *things,
+                                          struct P_Player *player)
 {
     for (isize_t i = 0; i < things->size; ++i) {
-        new_pos = apply_thing_collision(old_pos, new_pos, &things->elems[i]);
+        if (things->elems[i].disabled)
+            continue;
+        new_pos =
+            apply_thing_collision(old_pos, new_pos, &things->elems[i], player);
     }
 
     return new_pos;
@@ -189,7 +197,7 @@ static void update_pos(struct P_Player *self, float delta_time,
 }
 
 void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
-              const struct M_ThingVec *things, struct M_MoverVec *movers)
+              struct M_ThingVec *things, struct M_MoverVec *movers)
 {
     apply_friction(self);
 
@@ -216,7 +224,7 @@ void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
 
     for (isize_t i = 0; i < N_COLLISION_PASSES; ++i)
         self->pos = apply_map_collision(old_pos, self->pos, bsp);
-    self->pos = apply_things_collision(old_pos, self->pos, things);
+    self->pos = apply_things_collision(old_pos, self->pos, things, self);
 
     float rot_dist = self->turn_speed * delta_time;
     if (P_key_down(P_KEY_LEFT))
@@ -267,10 +275,8 @@ void P_interact(struct P_Player *self, const struct R_BSP *bsp,
         hit_p = p;
         sect = R_get_point_sector(bsp, p);
     } else {
-        printf("wall is portal = %d\n", hit_wall.is_portal);
         sect = hit_wall.is_portal ? M_portal_dest(&hit_wall, bsp)
                                   : hit_wall.parent;
-        printf("move speed = %f\n", sect->move_speed);
     }
 
     if (!sect)
