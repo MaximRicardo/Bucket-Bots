@@ -98,7 +98,7 @@ static bool below_thing(struct Vec3 old_pos, struct Vec3 new_pos,
                         const struct M_Thing *thing)
 {
     float player_top =
-        MATH_MIN(player_top_at_z(old_pos.z), player_top_at_z(new_pos.z));
+        MATH_MAX(player_top_at_z(old_pos.z), player_top_at_z(new_pos.z));
     float thing_bottom = thing->pos.z - thing->attribs.size.y / 2.f;
     return player_top < thing_bottom;
 }

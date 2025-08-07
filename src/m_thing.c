@@ -2,6 +2,8 @@
 #include "idx_index.h"
 #include "isize.h"
 #include "m_sector.h"
+#include "macros.h"
+#include "math_aabb.h"
 #include "math_funcs.h"
 #include "math_plane.h"
 #include "p_player.h"
@@ -9,14 +11,26 @@
 #include "r_def.h"
 #include "r_lighting.h"
 #include "r_palette.h"
+#include "random.h"
 #include "tx_tex.h"
 #include "vec2.h"
 #include "vec2i.h"
 #include "vec3.h"
 #include <math.h>
 #include <stdint.h>
+#include <stdio.h>
 
-#define BUCKET_SIZE Vec2(1.f, 1.f)
+static const struct Vec2 bucket_size = {.x = 1.f, .y = 1.f};
+static const struct Vec2 knight_size = {.x = 1.f, .y = 1.f};
+
+static const float enemy_switch_dir_cd = 2.f;
+
+static bool dummy_pickup(struct M_Thing *self, struct P_Player *player)
+{
+    (void)self;
+    (void)player;
+    return false;
+}
 
 static bool pickup_bucket(struct M_Thing *self, struct P_Player *player)
 {
@@ -28,6 +42,148 @@ static bool pickup_bucket(struct M_Thing *self, struct P_Player *player)
     return true;
 }
 
+static void dummy_move(struct M_Thing *self, const struct P_Player *player,
+                       const struct M_ThingVec *things, const struct R_BSP *bsp,
+                       float delta_time)
+{
+    (void)self;
+    (void)player;
+    (void)things;
+    (void)bsp;
+    (void)delta_time;
+}
+
+static bool check_map_collision(const struct M_Thing *self, struct Vec3 new_pos,
+                                const struct R_BSP *bsp)
+{
+    struct Math_AABB2D old_box = Math_AABB2D_from_center(
+        Vec3_to_Vec2(self->pos),
+        Vec2(self->attribs.size.x / 2.f, self->attribs.size.x / 2.f));
+    struct Vec2 movdist_2d = Vec3_to_Vec2(Vec3_sub(new_pos, self->pos));
+
+    float bottom =
+        self->pos.z - self->attribs.size.y / 2.f + P_PLAYER_LEDGE_CLIMB_HEIGHT;
+    float top = self->pos.z + self->attribs.size.y / 2.f;
+
+    struct Vec2 hit_p;
+    struct M_Wall hit_wall;
+    return R_moving_aabb2d_bsp_intersection(&old_box, movdist_2d, bottom, top,
+                                            bsp, true, &hit_p, &hit_wall);
+}
+
+static bool above_thing(const struct M_Thing *self, struct Vec3 new_pos,
+                        const struct M_Thing *other)
+{
+    float half_h = self->attribs.size.y / 2.f;
+
+    float self_bottom = MATH_MIN(self->pos.z - half_h, new_pos.z - half_h);
+
+    float other_top = other->pos.z + other->attribs.size.y / 2.f;
+    return self_bottom > other_top;
+}
+
+static bool below_thing(const struct M_Thing *self, struct Vec3 new_pos,
+                        const struct M_Thing *other)
+{
+    float half_h = self->attribs.size.y / 2.f;
+
+    float self_top = MATH_MAX(self->pos.z + half_h, new_pos.z + half_h);
+    float other_bottom = other->pos.z - other->attribs.size.y / 2.f;
+    return self_top < other_bottom;
+}
+
+static bool check_thing_collision(const struct M_Thing *self,
+                                  struct Vec3 new_pos,
+                                  const struct M_Thing *other)
+{
+    if (other->disabled)
+        return false;
+
+    if (above_thing(self, new_pos, other) || below_thing(self, new_pos, other))
+        return false;
+
+    struct Math_AABB2D old_box = Math_AABB2D_from_center(
+        Vec3_to_Vec2(self->pos),
+        Vec2(self->attribs.size.x, self->attribs.size.x));
+    struct Vec2 movdist_2d = Vec3_to_Vec2(Vec3_sub(new_pos, self->pos));
+
+    struct Math_AABB2D other_box = Math_AABB2D_from_center(
+        Vec3_to_Vec2(other->pos),
+        Vec2(other->attribs.size.x, other->attribs.size.x));
+
+    struct Vec2 hit_p;
+    struct Math_Plane hit_plane;
+    return Math_aabb2d_collision(&old_box, movdist_2d, &other_box, &hit_p,
+                                 &hit_plane);
+}
+
+static bool check_things_collision(const struct M_Thing *self,
+                                   struct Vec3 new_pos,
+                                   const struct M_ThingVec *things)
+{
+    for (isize_t i = 0; i < things->size; ++i) {
+        if (&things->elems[i] == self)
+            continue;
+
+        if (check_thing_collision(self, new_pos, &things->elems[i]))
+            return true;
+    }
+
+    return false;
+}
+
+static bool check_player_collision(const struct M_Thing *self,
+                                   struct Vec3 new_pos,
+                                   const struct P_Player *player)
+{
+    struct M_Thing p_thing;
+    p_thing.pos = player->pos;
+    // assumes the player hitbox is actually large in the x and y axes
+    p_thing.attribs.size = Vec2(P_HITBOX_SIZE.x, P_HITBOX_SIZE.z);
+
+    return check_thing_collision(self, new_pos, &p_thing);
+}
+
+static struct Vec2 gen_new_enemy_dir(const struct M_Thing *self,
+                                     const struct P_Player *player)
+{
+    struct Vec2 dir_to_pl = Vec2_normalize(
+        Vec2_sub(Vec3_to_Vec2(player->pos), Vec3_to_Vec2(self->pos)));
+
+    // quick and dirty way to give the enemy a 50% chance to go towards the
+    // player
+    struct Vec2 dirs[] = {Vec2(1.f, 0.f),  Vec2(-1.f, 0.f), Vec2(0.f, 1.f),
+                          Vec2(0.f, -1.f), dir_to_pl,       dir_to_pl,
+                          dir_to_pl,       dir_to_pl};
+
+    int8_t idx = MATH_ABS(RNG()) % S_ARR_LEN(dirs);
+    return Vec2_normalize(dirs[idx]);
+}
+
+static void move_knight(struct M_Thing *self, const struct P_Player *player,
+                        const struct M_ThingVec *things,
+                        const struct R_BSP *bsp, float delta_time)
+{
+    if (self->attribs.switch_dir_cd <= 0.f) {
+        self->attribs.dir = gen_new_enemy_dir(self, player);
+        self->attribs.switch_dir_cd = enemy_switch_dir_cd;
+    } else {
+        self->attribs.switch_dir_cd -= delta_time;
+    }
+
+    struct Vec3 new_pos = Vec3_add(
+        self->pos, Vec2_to_Vec3(Vec2_mul(self->attribs.dir, delta_time * 2.f)));
+
+    if (check_map_collision(self, new_pos, bsp))
+        return;
+    else if (check_things_collision(self, new_pos, things))
+        return;
+    else if (check_player_collision(self, new_pos, player))
+        return;
+
+    self->pos = new_pos;
+}
+
 struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
 {
     struct M_ThingAttribs ret;
@@ -35,11 +191,23 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
     switch (type) {
 
     case M_BUCKET_THING:
-        ret.size = BUCKET_SIZE;
+        ret.size = bucket_size;
         ret.tex = 0;
         ret.has_gravity = true;
         ret.pickup = pickup_bucket;
+        ret.move = dummy_move;
+        ret.switch_dir_cd = 0.f;
+        ret.dir = Vec2(0.f, 0.f);
         break;
+
+    case M_KNIGHT_THING:
+        ret.size = knight_size;
+        ret.tex = 0;
+        ret.has_gravity = true;
+        ret.pickup = dummy_pickup;
+        ret.move = move_knight;
+        ret.switch_dir_cd = enemy_switch_dir_cd;
+        ret.dir = Vec2(0.f, 0.f);
     }
 
     return ret;
@@ -97,9 +265,9 @@ static void render_px(struct Vec2i px, struct Vec2 tx_pos,
     struct Vec2i phys_tx = Tx_norm_to_phys(tex, tx_pos);
     isize_t txl = Idx_2d_to_1d(phys_tx, tex->width);
 
-    if (tex->texels[txl] != R_TRANSPARENT_IDX)
-        frame->pixels[idx] =
-            R_cur_palette[R_apply_lighting(tex->texels[txl], depth, sect)];
+    // if (tex->texels[txl] != R_TRANSPARENT_IDX)
+    frame->pixels[idx] =
+        R_cur_palette[R_apply_lighting(tex->texels[txl], depth, sect)];
 }
 
 void M_render_thing(const struct M_Thing *self, const struct P_Player *player,
@@ -152,16 +320,21 @@ static void apply_gravity(struct M_Thing *self, const struct R_BSP *bsp)
     self->pos.z = sect->bottom + self->attribs.size.y / 2.f;
 }
 
-void M_update_thing(struct M_Thing *self, const struct R_BSP *bsp)
+void M_update_thing(struct M_Thing *self, const struct P_Player *player,
+                    const struct M_ThingVec *things, const struct R_BSP *bsp,
+                    float delta_time)
 {
     if (self->attribs.has_gravity)
         apply_gravity(self, bsp);
+
+    self->attribs.move(self, player, things, bsp, delta_time);
 }
 
-void M_update_things(struct M_ThingVec *things, const struct R_BSP *bsp)
+void M_update_things(struct M_ThingVec *things, const struct P_Player *player,
+                     const struct R_BSP *bsp, float delta_time)
 {
     for (isize_t i = 0; i < things->size; ++i)
-        M_update_thing(&things->elems[i], bsp);
+        M_update_thing(&things->elems[i], player, things, bsp, delta_time);
 }
 
 DEFINE_VECTORIMPL_FUNCS(M_ThingVec, struct M_Thing)

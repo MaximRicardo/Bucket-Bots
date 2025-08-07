@@ -59,6 +59,9 @@ int main(int argc, char *argv[])
     struct M_SectorVec sects = M_SectorVec();
     M_load("../resources/map.txt", &sects, &texs, &things, &player);
 
+    M_ThingVec_push_back(&things,
+                         M_Thing(Vec3(0.f, -3.f, 0.f), M_KNIGHT_THING));
+
     printf("creating BSP\n");
     struct R_BSP bsp = R_BSP(&sects);
     printf("BSP depth = %" ISIZE_FMT "\n", R_highest_depth(&bsp));
@@ -78,7 +81,7 @@ int main(int argc, char *argv[])
             reload_map(&sects, &texs, &things, &bsp);
 
         P_update(&player, delta_time, &bsp, &things, &movers);
-        M_update_things(&things, &bsp);
+        M_update_things(&things, &player, &bsp, delta_time);
         M_run_movers(&movers, delta_time);
 
         R_render_world(&player, &frame, &texs, &thing_texs, &bsp, &things);
@@ -86,6 +89,7 @@ int main(int argc, char *argv[])
         R_txt_color = ColorRGBA_no_a(255, 255, 255);
         R_txt_cursor = Vec2i(0, 0);
         R_printf(&frame, "fps = %f\n", 1.f / delta_time);
+        R_printf(&frame, "pos = (%f, %f)\n", player.pos.x, player.pos.y);
         R_txt_color = ColorRGBA_no_a(0, 255, 0);
         R_printf(&frame, "armor = %" PRId32 "\n", player.armor);
 

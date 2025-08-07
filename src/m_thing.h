@@ -16,6 +16,7 @@ enum M_ThingType {
 
     M_BUCKET_THING, // This, is a bucket.
                     // Dear God..
+    M_KNIGHT_THING,
 
 };
 
@@ -26,6 +27,11 @@ struct M_ThingAttribs {
     bool has_gravity;
     // returns false if the item can't be picked up
     bool (*pickup)(struct M_Thing *self, struct P_Player *player);
+    void (*move)(struct M_Thing *self, const struct P_Player *player,
+                 const struct M_ThingVec *things, const struct R_BSP *bsp,
+                 float delta_time);
+    float switch_dir_cd;
+    struct Vec2 dir;
 };
 
 struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type);
@@ -49,9 +55,12 @@ struct M_Thing M_Thing(struct Vec3 pos, enum M_ThingType type);
 void M_render_thing(const struct M_Thing *self, const struct P_Player *player,
                     struct R_Frame *frame, const struct Tx_Tex *texs,
                     const struct R_BSP *bsp);
-void M_update_thing(struct M_Thing *self, const struct R_BSP *bsp);
+void M_update_thing(struct M_Thing *self, const struct P_Player *player,
+                    const struct M_ThingVec *things, const struct R_BSP *bsp,
+                    float delta_time);
 
 VECTORIMPL_CREATE_STRUCT(M_ThingVec, struct M_Thing);
 DECLARE_VECTORIMPL_FUNCS(M_ThingVec, struct M_Thing)
 
-void M_update_things(struct M_ThingVec *things, const struct R_BSP *bsp);
+void M_update_things(struct M_ThingVec *things, const struct P_Player *player,
+                     const struct R_BSP *bsp, float delta_time);
