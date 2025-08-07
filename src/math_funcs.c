@@ -1,5 +1,5 @@
 #include "math_funcs.h"
-#include "math_def.h"
+#include "math_vals.h"
 #include <math.h>
 #include <stdint.h>
 

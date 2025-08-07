@@ -23,7 +23,7 @@ enum M_ThingType {
 struct M_ThingAttribs {
 
     struct Vec2 size;
-    isize_t tex;
+    isize_t base_tex;
     bool has_gravity;
     // returns false if the item can't be picked up
     bool (*pickup)(struct M_Thing *self, struct P_Player *player);
@@ -52,6 +52,11 @@ struct M_Thing {
 };
 
 struct M_Thing M_Thing(struct Vec3 pos, enum M_ThingType type);
+
+// the texture to be used for each thing is dependent on the direction it is
+// facing relative to the player
+isize_t M_cur_thing_tex(const struct M_Thing *self,
+                        const struct P_Player *player);
 void M_render_thing(const struct M_Thing *self, const struct P_Player *player,
                     struct R_Frame *frame, const struct Tx_Tex *texs,
                     const struct R_BSP *bsp);

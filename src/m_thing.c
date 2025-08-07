@@ -6,6 +6,7 @@
 #include "math_aabb.h"
 #include "math_funcs.h"
 #include "math_plane.h"
+#include "math_vals.h"
 #include "p_player.h"
 #include "r_bsp.h"
 #include "r_def.h"
@@ -18,10 +19,9 @@
 #include "vec3.h"
 #include <math.h>
 #include <stdint.h>
-#include <stdio.h>
 
 static const struct Vec2 bucket_size = {.x = 1.f, .y = 1.f};
-static const struct Vec2 knight_size = {.x = 1.f, .y = 1.f};
+static const struct Vec2 knight_size = {.x = 1.f, .y = 2.f};
 
 static const float enemy_switch_dir_cd = 2.f;
 
@@ -192,7 +192,7 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
 
     case M_BUCKET_THING:
         ret.size = bucket_size;
-        ret.tex = 0;
+        ret.base_tex = 0;
         ret.has_gravity = true;
         ret.pickup = pickup_bucket;
         ret.move = dummy_move;
@@ -202,7 +202,7 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
 
     case M_KNIGHT_THING:
         ret.size = knight_size;
-        ret.tex = 0;
+        ret.base_tex = 4;
         ret.has_gravity = true;
         ret.pickup = dummy_pickup;
         ret.move = move_knight;
@@ -222,6 +222,30 @@ struct M_Thing M_Thing(struct Vec3 pos, enum M_ThingType type)
     ret.type = type;
     ret.attribs = M_ThingAttribs(ret.type);
     return ret;
+}
+
+isize_t M_cur_thing_tex(const struct M_Thing *self,
+                        const struct P_Player *player)
+{
+    if (Math_approx_eq(Vec2_length(self->attribs.dir), 0.f, 0.1f))
+        return self->attribs.base_tex;
+
+    struct Vec3 rel_p_pos = Vec3_sub(player->pos, self->pos);
+    float p_angle = atan2f(rel_p_pos.y, rel_p_pos.x);
+    float dir_angle = atan2f(self->attribs.dir.y, self->attribs.dir.x);
+    p_angle -= dir_angle;
+
+    if (p_angle < 0.f)
+        p_angle += MATH_PI * 2.f;
+
+    if (p_angle < MATH_PI * 0.5f)
+        return self->attribs.base_tex;
+    else if (p_angle < MATH_PI * 1.f)
+        return self->attribs.base_tex + 1;
+    else if (p_angle < MATH_PI * 1.5f)
+        return self->attribs.base_tex + 2;
+    else
+        return self->attribs.base_tex + 3;
 }
 
 static struct Vec2i nscr_to_scr(struct Vec2 nscr)
@@ -257,15 +281,17 @@ static void render_px(struct Vec2i px, struct Vec2 tx_pos,
                       const struct Tx_Tex *tex, struct R_Frame *frame,
                       float depth, const struct M_Sector *sect)
 {
+    struct Vec2i phys_tx = Tx_norm_to_phys(tex, tx_pos);
+    isize_t txl = Idx_2d_to_1d(phys_tx, tex->width);
+
+    if (tex->texels[txl] == R_TRANSPARENT_IDX)
+        return;
+
     isize_t idx = Idx_2d_to_1d(px, R_scr_width);
     if (frame->px_depths[idx] <= depth)
         return;
     frame->px_depths[idx] = depth;
 
-    struct Vec2i phys_tx = Tx_norm_to_phys(tex, tx_pos);
-    isize_t txl = Idx_2d_to_1d(phys_tx, tex->width);
-
-    // if (tex->texels[txl] != R_TRANSPARENT_IDX)
     frame->pixels[idx] =
         R_cur_palette[R_apply_lighting(tex->texels[txl], depth, sect)];
 }
@@ -303,8 +329,9 @@ void M_render_thing(const struct M_Thing *self, const struct P_Player *player,
             float t_x =
                 start_x == end_x ? 0.f : Math_norm_dist_i32(start_x, end_x, x);
 
-            render_px(Vec2i(x, y), Vec2(t_x, t_y), &texs[self->attribs.tex],
-                      frame, depth, sect);
+            isize_t tex = M_cur_thing_tex(self, player);
+            render_px(Vec2i(x, y), Vec2(t_x, t_y), &texs[tex], frame, depth,
+                      sect);
         }
     }
 }
