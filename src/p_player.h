@@ -32,7 +32,9 @@ struct P_Player {
     float turn_speed;
 
     int32_t health;
+    int32_t max_health;
     int32_t armor;
+    int32_t max_armor;
 };
 
 struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,

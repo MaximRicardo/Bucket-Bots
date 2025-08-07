@@ -20,8 +20,11 @@
 
 static bool pickup_bucket(struct M_Thing *self, struct P_Player *player)
 {
+    if (player->armor >= player->max_armor)
+        return true;
+
     self->disabled = true;
-    player->armor += 25;
+    player->armor = MATH_MIN(player->armor + 25, player->max_armor);
     return true;
 }
 

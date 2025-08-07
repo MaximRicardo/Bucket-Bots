@@ -52,7 +52,9 @@ struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
     ret.strafe_force = strafe_force;
     ret.turn_speed = turn_speed;
     ret.health = 100;
+    ret.max_health = 100;
     ret.armor = 0;
+    ret.max_armor = 100;
     return ret;
 }
 
