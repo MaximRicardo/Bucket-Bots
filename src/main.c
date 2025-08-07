@@ -19,7 +19,7 @@
 #include <stdio.h>
 
 static void reload_map(struct M_SectorVec *sects, struct Tx_TexVec *texs,
-                       struct R_BSP *bsp)
+                       struct M_ThingVec *things, struct R_BSP *bsp)
 {
     R_BSP_deinit(bsp);
     M_SectorVec_deinit(sects, M_Sector_deinit);
@@ -27,7 +27,8 @@ static void reload_map(struct M_SectorVec *sects, struct Tx_TexVec *texs,
     Tx_TexVec_deinit(texs, Tx_Tex_deinit);
     *texs = Tx_TexVec();
 
-    M_load("../resources/map.txt", sects, texs);
+    struct P_Player dummy_player;
+    M_load("../resources/map.txt", sects, texs, things, &dummy_player);
 
     *bsp = R_BSP(sects);
 }
@@ -47,20 +48,18 @@ int main(int argc, char *argv[])
     struct Tx_TexVec texs = Tx_TexVec();
     struct Tx_TexVec thing_texs = Tx_load_things();
 
+    struct M_ThingVec things = M_ThingVec();
+
     // NOTE: DO NOT RESIZE THIS ARRAY OUTSIDE OF LOADING THE MAP!
     // TODO: make this a fixed array instead of a vec
     struct M_SectorVec sects = M_SectorVec();
-    M_load("../resources/map.txt", &sects, &texs);
+    M_load("../resources/map.txt", &sects, &texs, &things, &player);
 
     printf("creating BSP\n");
     struct R_BSP bsp = R_BSP(&sects);
     printf("BSP depth = %" ISIZE_FMT "\n", R_highest_depth(&bsp));
 
     struct M_MoverVec movers = M_MoverVec();
-
-    struct M_ThingVec things = M_ThingVec();
-    M_ThingVec_push_back(&things,
-                         M_Thing(Vec3(0.f, -2.f, -1.f), M_BUCKET_THING));
 
     long long prev_time = T_get_ms_tick();
     while (!Scr_should_close(&scr)) {
@@ -72,7 +71,7 @@ int main(int argc, char *argv[])
         R_clear_frame(&frame);
 
         if (P_key_pressed(P_KEY_R))
-            reload_map(&sects, &texs, &bsp);
+            reload_map(&sects, &texs, &things, &bsp);
 
         P_update(&player, delta_time, &bsp, &things, &movers);
         M_update_things(&things, &bsp);

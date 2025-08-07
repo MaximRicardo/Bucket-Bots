@@ -2,7 +2,10 @@
 #include "f_funcs.h"
 #include "isize.h"
 #include "m_sector.h"
+#include "m_thing.h"
 #include "m_wall.h"
+#include "macros.h"
+#include "p_player.h"
 #include "tx_tex.h"
 #include "vec2.h"
 #include <ctype.h>
@@ -12,6 +15,10 @@
 
 static const char *const textures_header = "[TEXTURES]";
 static const char *const sector_header = "[SECTOR]";
+static const char *const player_header = "[PLAYER]";
+static const char *const sprites_header = "[SPRITES]";
+static const char *const headers[] = {textures_header, sector_header,
+                                      player_header, sprites_header};
 
 static const char *skip_whitespace(const char *str)
 {
@@ -51,12 +58,12 @@ static const char *peek_next_line(const char *line)
 
 static bool line_is_header(const char *line)
 {
-    if (strncmp(line, textures_header, strlen(textures_header)) == 0)
-        return true;
-    else if (strncmp(line, sector_header, strlen(sector_header)) == 0)
-        return true;
-    else
-        return false;
+    for (isize_t i = 0; i < S_ARR_LEN(headers); ++i) {
+        if (strncmp(line, headers[i], strlen(headers[i])) == 0)
+            return true;
+    }
+
+    return false;
 }
 
 static void read_textures(struct Tx_TexVec *texs, const char *base_dir)
@@ -78,6 +85,51 @@ static void read_textures(struct Tx_TexVec *texs, const char *base_dir)
             break;
         line = strtok(NULL, "\n");
     }
+}
+
+static void read_player_info(struct P_Player *player)
+{
+    const char *line = strtok(NULL, "\n");
+    while (line) {
+        line = skip_whitespace(line);
+
+        if (skip_line(line)) {
+            goto iter_end;
+        } else {
+            sscanf(line, "%f %f", &player->pos.x, &player->pos.y);
+        }
+
+    iter_end:
+        if (line_is_header(skip_whitespace(peek_next_line(line))))
+            break;
+        line = strtok(NULL, "\n");
+    }
+}
+
+static void read_sprites(struct M_ThingVec *things)
+{
+    printf("reading sprites\n");
+
+    const char *line = strtok(NULL, "\n");
+    while (line) {
+        line = skip_whitespace(line);
+
+        if (skip_line(line)) {
+            goto iter_end;
+        } else {
+            struct Vec2 pos;
+            int type;
+            sscanf(line, "%f %f %d", &pos.x, &pos.y, &type);
+            M_ThingVec_push_back(things, M_Thing(Vec2_to_Vec3(pos), type));
+        }
+
+    iter_end:
+        if (line_is_header(skip_whitespace(peek_next_line(line))))
+            break;
+        line = strtok(NULL, "\n");
+    }
+
+    printf("done reading sprites\n");
 }
 
 static struct Vec2 set_wall_tex_scale(struct Vec2 start, struct Vec2 end,
@@ -153,7 +205,8 @@ static void set_wall_parents(struct M_SectorVec *sects)
     }
 }
 
-void M_load(const char *path, struct M_SectorVec *sects, struct Tx_TexVec *texs)
+void M_load(const char *path, struct M_SectorVec *sects, struct Tx_TexVec *texs,
+            struct M_ThingVec *things, struct P_Player *player)
 {
     char *dir = F_get_file_dir(path);
     char *src = F_file_to_str(path);
@@ -168,6 +221,10 @@ void M_load(const char *path, struct M_SectorVec *sects, struct Tx_TexVec *texs)
             read_textures(texs, dir);
         else if (strncmp(line, sector_header, strlen(sector_header)) == 0)
             read_sector(sects);
+        else if (strncmp(line, player_header, strlen(player_header)) == 0)
+            read_player_info(player);
+        else if (strncmp(line, sprites_header, strlen(sprites_header)) == 0)
+            read_sprites(things);
 
     iter_end:
         line = strtok(NULL, "\n");
