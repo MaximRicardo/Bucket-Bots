@@ -19,6 +19,7 @@
 #include "vec3.h"
 #include <math.h>
 #include <stdint.h>
+#include <stdio.h>
 
 static const struct Vec2 bucket_size = {.x = 1.f, .y = 1.f};
 static const struct Vec2 knight_size = {.x = 1.f, .y = 2.f};
@@ -156,7 +157,8 @@ static struct Vec2 gen_new_enemy_dir(const struct M_Thing *self,
                           Vec2(0.f, -1.f), dir_to_pl,       dir_to_pl,
                           dir_to_pl,       dir_to_pl};
 
-    int8_t idx = MATH_ABS(RNG()) % S_ARR_LEN(dirs);
+    int8_t r_num = RNG();
+    int8_t idx = MATH_ABS(r_num) % S_ARR_LEN(dirs);
     return Vec2_normalize(dirs[idx]);
 }
 

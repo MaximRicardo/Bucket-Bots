@@ -1,6 +1,7 @@
 bin/
 
 resources/map_autosave.txt
+dev_resources/
 
 CMakeCache.txt
 CMakeFiles/

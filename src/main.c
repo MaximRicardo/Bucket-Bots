@@ -13,6 +13,7 @@
 #include "r_main.h"
 #include "screen.h"
 #include "t_ticks.h"
+#include "tx_hud.h"
 #include "tx_load.h"
 #include "tx_tex.h"
 #include "vec2i.h"
@@ -51,6 +52,7 @@ int main(int argc, char *argv[])
 
     struct Tx_TexVec texs = Tx_TexVec();
     struct Tx_TexVec thing_texs = Tx_load_things();
+    struct Tx_HudTexs hud = Tx_HudTexs();
 
     struct M_ThingVec things = M_ThingVec();
 
@@ -84,7 +86,8 @@ int main(int argc, char *argv[])
         M_update_things(&things, &player, &bsp, delta_time);
         M_run_movers(&movers, delta_time);
 
-        R_render_world(&player, &frame, &texs, &thing_texs, &bsp, &things);
+        R_render_world(&player, &frame, &texs, &thing_texs, &hud, &bsp,
+                       &things);
 
         R_txt_color = ColorRGBA_no_a(255, 255, 255);
         R_txt_cursor = Vec2i(0, 0);
@@ -99,6 +102,7 @@ int main(int argc, char *argv[])
     M_MoverVec_deinit(&movers, NULL);
     R_BSP_deinit(&bsp);
     M_SectorVec_deinit(&sects, M_Sector_deinit);
+    Tx_HudTexs_deinit(&hud);
     Tx_TexVec_deinit(&thing_texs, Tx_Tex_deinit);
     Tx_TexVec_deinit(&texs, Tx_Tex_deinit);
     R_Frame_deinit(&frame);
