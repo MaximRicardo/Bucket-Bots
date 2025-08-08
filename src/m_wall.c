@@ -10,8 +10,10 @@
 #include "r_frame.h"
 #include "r_lighting.h"
 #include "r_palette.h"
+#include "r_visplane.h"
 #include "tx_tex.h"
 #include "vec2.h"
+#include "vec2i.h"
 #include "vec3.h"
 #include "vector.h"
 #include <assert.h>
@@ -21,7 +23,6 @@
 #include <stdint.h>
 
 #define PORTAL_WIDTH_EPSILON 0.01f
-#define SKY_HEIGHT_BOOST 1000.f
 
 // where a line intersects with the Y near plane
 static struct Vec2 line_near_intersection(struct Vec2 start, struct Vec2 end,
@@ -81,7 +82,6 @@ static float scr_y_to_nscr(int32_t y)
     return -((float)y / R_scr_height - 0.5f) * 2.f;
 }
 
-// NOTE: could probably be optimized
 static struct Vec3 flat_coords_to_world_coords(float flat_height,
                                                const struct P_Player *camera,
                                                struct Vec2i scr_pos)
@@ -107,6 +107,9 @@ static struct Vec3 flat_coords_to_world_coords(float flat_height,
     return hit_p_wrld;
 }
 
+#if 0 // ABANDONED TO THE MISTS OF TIME!!!
+      // absolutely elite ball knowledge
+
 // draws a vertical slice of a flat surface
 static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
                                struct R_Frame *frame,
@@ -121,7 +124,7 @@ static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
     struct Math_Plane cam_p = Math_player_plane(camera);
 
     if (tex->is_sky)
-        flat_height += SKY_HEIGHT_BOOST;
+        flat_height += R_SKY_HEIGHT_BOOST;
 
     for (int32_t y = top; y <= bottom; ++y) {
         if (y < 0)
@@ -133,11 +136,11 @@ static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
             flat_coords_to_world_coords(flat_height, camera, Vec2i(x, y));
         if (tex->is_sky)
             wrld_pos = Vec3_div(Vec3_sub(wrld_pos, camera->pos),
-                                SKY_HEIGHT_BOOST * 10.f);
+                                R_SKY_HEIGHT_BOOST * 10.f);
         float depth = Math_perp_dist(&cam_p, Vec3_to_Vec2(wrld_pos));
 
         struct Vec2 tex_p =
-            Vec2(fabs(fmodf(wrld_pos.x, 1.f)), fabs(fmodf(wrld_pos.y, 1.f)));
+            Vec2(fabsf(fmodf(wrld_pos.x, 1.f)), fabsf(fmodf(wrld_pos.y, 1.f)));
         struct Vec2i phys_tex_p = Tx_norm_to_phys(tex, tex_p);
         isize_t txl_idx = Idx_2d_to_1d(phys_tex_p, tex->width);
         assert(txl_idx < Tx_n_texels(tex) && txl_idx >= 0);
@@ -157,6 +160,7 @@ static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
         frame->pixels[idx] = R_cur_palette[c];
     }
 }
+#endif
 
 // wall is the wall the column belongs to.
 static void render_column(int32_t x, int32_t bottom, int32_t top,
@@ -259,6 +263,83 @@ struct M_Wall M_Wall(struct Vec2 start, struct Vec2 end, isize_t tex,
     return ret;
 }
 
+static void render_ceiling(const struct M_Wall *wall, const struct Tx_Tex *tex,
+                           int32_t start_top, int32_t end_top, int32_t start_x,
+                           int32_t end_x, const struct P_Player *camera,
+                           struct R_Frame *frame)
+{
+    struct R_Visplane ceiling = R_Visplane(0, MATH_MAX(start_top, end_top));
+    struct Math_Plane cam_p = Math_player_plane(camera);
+    float x_slope = start_top == end_top
+                        ? 0.f
+                        : (float)(end_x - start_x) / (end_top - start_top);
+
+    float flat_height = wall->parent->top;
+    if (tex->is_sky)
+        flat_height += R_SKY_HEIGHT_BOOST;
+
+    for (int32_t y = 0; y < ceiling.height; ++y) {
+        struct R_VisplSpan *span = &ceiling.spans[y];
+
+        if (y < start_top)
+            span->start_x = start_x;
+        else
+            span->start_x = start_x + (y - start_top) * x_slope;
+        span->start_wrld = Vec3_to_Vec2(flat_coords_to_world_coords(
+            flat_height, camera, Vec2i(span->start_x, y)));
+
+        if (y < end_top)
+            span->end_x = end_x;
+        else
+            span->end_x = end_x + (y - end_top) * x_slope;
+        span->end_wrld = Vec3_to_Vec2(flat_coords_to_world_coords(
+            flat_height, camera, Vec2i(span->end_x, y)));
+
+        span->depth = Math_perp_dist(&cam_p, span->start_wrld);
+    }
+
+    R_render_visplane(&ceiling, tex, frame, wall->parent);
+    R_Visplane_deinit(&ceiling);
+}
+
+static void render_floor(const struct M_Wall *wall, const struct Tx_Tex *tex,
+                         int32_t start_bottom, int32_t end_bottom,
+                         int32_t start_x, int32_t end_x,
+                         const struct P_Player *camera, struct R_Frame *frame)
+{
+    struct R_Visplane floor =
+        R_Visplane(MATH_MIN(start_bottom, end_bottom), R_scr_height - 1);
+    float flat_height = wall->parent->bottom;
+    struct Math_Plane cam_p = Math_player_plane(camera);
+    float x_slope =
+        start_bottom == end_bottom
+            ? 0.f
+            : (float)(end_x - start_x) / (end_bottom - start_bottom);
+
+    for (int32_t y = floor.start_y; y < R_scr_height; ++y) {
+        struct R_VisplSpan *span = &floor.spans[y - floor.start_y];
+
+        if (y >= start_bottom)
+            span->start_x = start_x;
+        else
+            span->start_x = start_x + (y - start_bottom) * x_slope;
+        span->start_wrld = Vec3_to_Vec2(flat_coords_to_world_coords(
+            flat_height, camera, Vec2i(span->start_x, y)));
+
+        if (y >= end_bottom)
+            span->end_x = end_x;
+        else
+            span->end_x = end_x + (y - end_bottom) * x_slope;
+        span->end_wrld = Vec3_to_Vec2(flat_coords_to_world_coords(
+            flat_height, camera, Vec2i(span->end_x, y)));
+
+        span->depth = Math_perp_dist(&cam_p, span->start_wrld);
+    }
+
+    R_render_visplane(&floor, tex, frame, wall->parent);
+    R_Visplane_deinit(&floor);
+}
+
 // TODO: divide this into smaller functions this function is hella long
 void M_render_wall(const struct M_Wall *wall, const struct P_Player *player,
                    struct R_Frame *frame, const struct Tx_Tex *texs,
@@ -302,6 +383,13 @@ void M_render_wall(const struct M_Wall *wall, const struct P_Player *player,
     if (end_x < 0 || start_x >= R_scr_width)
         return;
 
+    // NOTE: THE FLOOR AND CEILING MUST BE RENDERED BEFORE THE WALL ITSELF
+    //       OR THINGS SOMETIMES BREAK!
+    render_ceiling(wall, &texs[wall->parent->ceil_tex], start_top, end_top,
+                   start_x, end_x, player, frame);
+    render_floor(wall, &texs[wall->parent->floor_tex], start_bottom, end_bottom,
+                 start_x, end_x, player, frame);
+
     for (int32_t x = start_x; x <= end_x; ++x) {
         if (x < 0)
             x = 0;
@@ -324,17 +412,6 @@ void M_render_wall(const struct M_Wall *wall, const struct P_Player *player,
              wall->tex_offset.x) /
                 wall->tex_scale.x,
             1.f);
-
-        // NOTE: THE FLOOR AND CEILING MUST BE RENDERED BEFORE THE WALL ITSELF
-        //       OR THINGS SOMETIMES BREAK!
-        if (col_top - 1 >= 0)
-            render_flat_column(x, col_top - 1, 0, frame, player,
-                               wall->parent->top, &texs[wall->parent->ceil_tex],
-                               wall->parent);
-        if (col_bottom + 1 < R_scr_height)
-            render_flat_column(x, R_scr_height - 1, col_bottom + 1, frame,
-                               player, wall->parent->bottom,
-                               &texs[wall->parent->floor_tex], wall->parent);
 
         if (wall->is_portal)
             render_portal_column(x, col_bottom, col_top, bottom_cam, top_cam,
