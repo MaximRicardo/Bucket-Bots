@@ -40,3 +40,5 @@ struct M_Sector *M_portal_dest(const struct M_Wall *self,
 
 VECTORIMPL_CREATE_STRUCT(M_WallVec, struct M_Wall);
 DECLARE_VECTORIMPL_FUNCS(M_WallVec, struct M_Wall)
+VECTORIMPL_CREATE_STRUCT(M_WallCPtrVec, const struct M_Wall *);
+DECLARE_VECTORIMPL_FUNCS(M_WallCPtrVec, const struct M_Wall *)

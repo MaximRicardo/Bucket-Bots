@@ -1,9 +1,9 @@
 #include "tx_tex.h"
 #include "color.h"
 #include "err_funcs.h"
+#include "f_funcs.h"
 #include "idx_index.h"
 #include "isize.h"
-#include "math_funcs.h"
 #include "r_def.h"
 #include "r_frame.h"
 #include "r_palette.h"
@@ -32,6 +32,8 @@ struct Tx_Tex Tx_Tex(const char *path)
     ret.texels = malloc(n_texels * sizeof(*ret.texels));
     ret.width = width;
     ret.height = height;
+    // textures beginning with '+' are marked as sky textures
+    ret.is_sky = F_file_name_starts_with(path, '+');
 
     for (isize_t i = 0; i < n_texels; ++i) {
         isize_t off = i * n_channels;
@@ -80,6 +82,36 @@ void Tx_render(const struct Tx_Tex *self, struct R_Frame *frame,
 
             isize_t pxl = Idx_2d_to_1d(Vec2i(x, y), R_scr_width);
             frame->pixels[pxl] = R_cur_palette[self->texels[txl]];
+        }
+    }
+}
+
+void Tx_mirror_hor(struct Tx_Tex *self)
+{
+    for (int32_t y = 0; y < self->height; ++y) {
+        for (int32_t x = 0; x < self->width / 2; ++x) {
+            isize_t a = Idx_2d_to_1d(Vec2i(x, y), self->width);
+            isize_t b =
+                Idx_2d_to_1d(Vec2i(self->width - x - 1, y), self->width);
+
+            uint8_t tmp = self->texels[a];
+            self->texels[a] = self->texels[b];
+            self->texels[b] = tmp;
+        }
+    }
+}
+
+void Tx_mirror_ver(struct Tx_Tex *self)
+{
+    for (int32_t y = 0; y < self->height / 2; ++y) {
+        for (int32_t x = 0; x < self->width; ++x) {
+            isize_t a = Idx_2d_to_1d(Vec2i(x, y), self->width);
+            isize_t b =
+                Idx_2d_to_1d(Vec2i(x, self->height - y - 1), self->width);
+
+            uint8_t tmp = self->texels[a];
+            self->texels[a] = self->texels[b];
+            self->texels[b] = tmp;
         }
     }
 }

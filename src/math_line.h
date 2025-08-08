@@ -1,6 +1,7 @@
 #pragma once
 
 #include "vec2.h"
+#include "vec2i.h"
 #include <stdbool.h>
 
 struct Math_Line {

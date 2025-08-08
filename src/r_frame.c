@@ -5,6 +5,8 @@
 #include <float.h>
 #include <stdlib.h>
 
+static bool clear_pixels = false;
+
 struct R_Frame R_Frame(void)
 {
     struct R_Frame ret;
@@ -24,7 +26,8 @@ void R_Frame_deinit(struct R_Frame *self)
 void R_clear_frame(struct R_Frame *self)
 {
     for (isize_t i = 0; i < R_n_pixels(); ++i) {
-        self->pixels[i] = ColorRGBA_no_a(0, 0, 0);
+        if (clear_pixels)
+            self->pixels[i] = ColorRGBA_no_a(0, 0, 0);
         self->px_depths[i] = FLT_MAX;
     }
 

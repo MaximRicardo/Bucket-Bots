@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 // table stolen from doom
-static const int8_t rand_table[256] = {
+static const uint8_t rand_table[256] = {
     0,   8,   109, 220, 222, 241, 149, 107, 75,  248, 254, 140, 16,  66,  74,
     21,  211, 47,  80,  242, 154, 27,  205, 128, 161, 89,  77,  36,  95,  110,
     85,  48,  212, 140, 211, 249, 22,  79,  200, 50,  28,  188, 52,  140, 202,
@@ -26,9 +26,17 @@ static const int8_t rand_table[256] = {
 
 static isize_t rand_idx = 0;
 
-int8_t RNG(void)
+uint8_t RNG_gen(void)
 {
-    int8_t ret = rand_table[rand_idx];
+    uint8_t ret = rand_table[rand_idx];
     rand_idx = (rand_idx + 1) % S_ARR_LEN(rand_table);
     return ret;
+}
+
+uint8_t RNG_in_range(uint8_t min, uint8_t max)
+{
+    uint8_t num = RNG_gen();
+    uint8_t range = (max - min) + 1;
+    num %= range;
+    return num + min;
 }

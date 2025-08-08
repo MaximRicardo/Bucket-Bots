@@ -33,7 +33,7 @@ static void reload_map(struct M_SectorVec *sects, struct Tx_TexVec *texs,
     *texs = Tx_TexVec();
 
     struct P_Player dummy_player;
-    M_load("../resources/map.txt", sects, texs, things, &dummy_player);
+    M_load("../resources/m1.txt", sects, texs, things, &dummy_player);
 
     *bsp = R_BSP(sects);
 }
@@ -59,7 +59,7 @@ int main(int argc, char *argv[])
     // NOTE: DO NOT RESIZE THIS ARRAY OUTSIDE OF LOADING THE MAP!
     // TODO: make this a fixed array instead of a vec
     struct M_SectorVec sects = M_SectorVec();
-    M_load("../resources/map.txt", &sects, &texs, &things, &player);
+    M_load("../resources/m1.txt", &sects, &texs, &things, &player);
 
     M_ThingVec_push_back(&things,
                          M_Thing(Vec3(0.f, -3.f, 0.f), M_KNIGHT_THING));
@@ -84,6 +84,7 @@ int main(int argc, char *argv[])
 
         P_update(&player, delta_time, &bsp, &things, &movers);
         M_update_things(&things, &player, &bsp, delta_time);
+        Tx_update_hud(&hud, delta_time);
         M_run_movers(&movers, delta_time);
 
         R_render_world(&player, &frame, &texs, &thing_texs, &hud, &bsp,
@@ -93,8 +94,6 @@ int main(int argc, char *argv[])
         R_txt_cursor = Vec2i(0, 0);
         R_printf(&frame, "fps = %f\n", 1.f / delta_time);
         R_printf(&frame, "pos = (%f, %f)\n", player.pos.x, player.pos.y);
-        R_txt_color = ColorRGBA_no_a(0, 255, 0);
-        R_printf(&frame, "armor = %" PRId32 "\n", player.armor);
 
         Scr_update(&scr, frame.pixels);
     }

@@ -19,10 +19,9 @@
 #include "vec3.h"
 #include <math.h>
 #include <stdint.h>
-#include <stdio.h>
 
 static const struct Vec2 bucket_size = {.x = 1.f, .y = 1.f};
-static const struct Vec2 knight_size = {.x = 1.f, .y = 2.f};
+static const struct Vec2 knight_size = {.x = 1.25f, .y = 2.5f};
 
 static const float enemy_switch_dir_cd = 2.f;
 
@@ -157,8 +156,7 @@ static struct Vec2 gen_new_enemy_dir(const struct M_Thing *self,
                           Vec2(0.f, -1.f), dir_to_pl,       dir_to_pl,
                           dir_to_pl,       dir_to_pl};
 
-    int8_t r_num = RNG();
-    int8_t idx = MATH_ABS(r_num) % S_ARR_LEN(dirs);
+    isize_t idx = RNG_in_range(0, S_ARR_LEN(dirs) - 1);
     return Vec2_normalize(dirs[idx]);
 }
 
@@ -236,6 +234,10 @@ isize_t M_cur_thing_tex(const struct M_Thing *self,
     float p_angle = atan2f(rel_p_pos.y, rel_p_pos.x);
     float dir_angle = atan2f(self->attribs.dir.y, self->attribs.dir.x);
     p_angle -= dir_angle;
+
+    // shifts the boundaries between each direction's texture by 45 degrees,
+    // which is a Good Thing
+    p_angle += MATH_PI / 4.f;
 
     if (p_angle < 0.f)
         p_angle += MATH_PI * 2.f;

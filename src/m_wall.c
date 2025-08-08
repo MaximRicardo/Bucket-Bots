@@ -21,6 +21,7 @@
 #include <stdint.h>
 
 #define PORTAL_WIDTH_EPSILON 0.01f
+#define SKY_HEIGHT_BOOST 1000.f
 
 // where a line intersects with the Y near plane
 static struct Vec2 line_near_intersection(struct Vec2 start, struct Vec2 end,
@@ -119,6 +120,9 @@ static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
 
     struct Math_Plane cam_p = Math_player_plane(camera);
 
+    if (tex->is_sky)
+        flat_height += SKY_HEIGHT_BOOST;
+
     for (int32_t y = top; y <= bottom; ++y) {
         if (y < 0)
             continue;
@@ -127,6 +131,9 @@ static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
 
         struct Vec3 wrld_pos =
             flat_coords_to_world_coords(flat_height, camera, Vec2i(x, y));
+        if (tex->is_sky)
+            wrld_pos = Vec3_div(Vec3_sub(wrld_pos, camera->pos),
+                                SKY_HEIGHT_BOOST * 10.f);
         float depth = Math_perp_dist(&cam_p, Vec3_to_Vec2(wrld_pos));
 
         struct Vec2 tex_p =
@@ -141,8 +148,13 @@ static void render_flat_column(int32_t x, int32_t bottom, int32_t top,
         if (frame->px_depths[idx] != FLT_MAX)
             continue;
         frame->px_depths[idx] = depth;
-        frame->pixels[idx] = R_cur_palette[R_apply_lighting(
-            tex->texels[txl_idx], depth, parent)];
+
+        // the sky doesn't get depth fog
+        isize_t c = tex->is_sky
+                        ? tex->texels[txl_idx]
+                        : R_apply_lighting(tex->texels[txl_idx], depth, parent);
+
+        frame->pixels[idx] = R_cur_palette[c];
     }
 }
 
@@ -349,3 +361,4 @@ struct M_Sector *M_portal_dest(const struct M_Wall *self,
 }
 
 DEFINE_VECTORIMPL_FUNCS(M_WallVec, struct M_Wall)
+DEFINE_VECTORIMPL_FUNCS(M_WallCPtrVec, const struct M_Wall *)

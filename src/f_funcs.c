@@ -66,3 +66,14 @@ char *F_get_file_dir(const char *path)
         assert(dir[i] == '/');
     return dir;
 }
+
+bool F_file_name_starts_with(const char *path, char c)
+{
+    for (isize_t i = strlen(path) - 2; i >= 0; --i) {
+        if (path[i] == '/') {
+            return path[i + 1] == c;
+        }
+    }
+
+    return false;
+}

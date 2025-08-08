@@ -1,13 +1,21 @@
 #pragma once
 
+#include "isize.h"
 #include "tx_tex.h"
 
 #define TX_HUD_TEX_DIR "../resources/"
+#define TX_N_HUD_FACES 3
+#define TX_HUD_MAX_FACE_CD 5.f
 
 struct Tx_HudTexs {
 
     struct Tx_Tex main;
+    struct Tx_Tex faces[TX_N_HUD_FACES];
+
+    isize_t cur_face;
+    float update_face_cd;
 };
 
 struct Tx_HudTexs Tx_HudTexs(void);
 void Tx_HudTexs_deinit(struct Tx_HudTexs *self);
+void Tx_update_hud(struct Tx_HudTexs *self, float delta_time);

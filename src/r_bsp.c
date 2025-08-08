@@ -12,6 +12,7 @@
 #include "vec3.h"
 #include <assert.h>
 #include <float.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,6 +21,7 @@
 #define COINCIDENT_EPSILON 0.01f
 #define MIN_WALL_LEN 0.01f
 #define RAY_LENGTH 10000.f
+#define OPTIMIZE_BSP true
 
 static bool wall_too_small(const struct M_Wall *wall)
 {
@@ -124,6 +126,111 @@ void R_render_bsp_node(const struct R_BSPNode *self,
         R_render_bsp_node(last, player, frame, texs, tree);
 }
 
+static isize_t n_intersected_walls(const struct M_Wall *wall,
+                                   const struct M_SectorVec *sects)
+{
+    isize_t n = 0;
+
+    struct Math_Plane wall_p = Math_wall_plane(wall);
+
+    for (isize_t i = 0; i < sects->size; ++i) {
+        const struct M_Sector *sect = &sects->elems[i];
+        for (isize_t j = 0; j < sect->walls.size; ++j) {
+            const struct M_Wall *other = &sect->walls.elems[j];
+
+            // walls with either point on the plane are considered to only
+            // be on one side.
+            bool start_on =
+                Math_point_on(&wall_p, other->start, SPLIT_PLANE_EPSILON);
+            bool end_on =
+                Math_point_on(&wall_p, other->end, SPLIT_PLANE_EPSILON);
+            if (start_on || end_on)
+                continue;
+
+            bool start_infront = Math_point_infront(&wall_p, other->start);
+            bool end_infront = Math_point_infront(&wall_p, other->end);
+            if (start_infront != end_infront)
+                ++n;
+        }
+    }
+
+    return n;
+}
+
+/*
+static bool wall_in_vec(const struct M_Wall *wall,
+                        const struct M_WallCPtrVec *vec)
+{
+    for (isize_t i = 0; i < vec->size; ++i) {
+        if (wall == vec->elems[i])
+            return true;
+    }
+
+    return false;
+}
+*/
+
+static const struct M_SectorVec *compare_walls_sects = NULL;
+
+// WARN: NOT THREAD SAFE BECAUSE THE C STDLIB IS DUMB!
+// NOTE: SET COMPARE_WALLS_SECTS BEFORE CALLING!
+static int compare_walls(const void *a_v, const void *b_v)
+{
+    struct M_Wall *const *a = a_v;
+    struct M_Wall *const *b = b_v;
+
+    isize_t a_inters = n_intersected_walls(*a, compare_walls_sects);
+    isize_t b_inters = n_intersected_walls(*b, compare_walls_sects);
+    // sorted from least to most intersections
+    return b_inters - a_inters;
+}
+
+static struct M_WallCPtrVec sort_walls(const struct M_SectorVec *sects)
+{
+    struct M_WallCPtrVec sorted = M_WallCPtrVec();
+    for (isize_t i = 0; i < sects->size; ++i) {
+        const struct M_Sector *sect = &sects->elems[i];
+        for (isize_t j = 0; j < sect->walls.size; ++j)
+            M_WallCPtrVec_push_back(&sorted, &sect->walls.elems[j]);
+    }
+
+    compare_walls_sects = sects;
+    qsort(sorted.elems, sorted.size, sizeof(*sorted.elems), compare_walls);
+
+    /*
+    for (isize_t i = 0; i < sects->size; ++i) {
+        const struct M_Sector *sect = &sects->elems[i];
+
+        const struct M_Wall *best = NULL;
+        int64_t best_score = INT64_MIN;
+
+        for (isize_t j = 0; j < sect->walls.size; ++j) {
+            const struct M_Wall *wall = &sect->walls.elems[j];
+            if (wall_in_vec(wall, &sorted))
+                continue;
+
+            isize_t intersections = n_intersected_walls(wall, sects);
+            // doesn't get any better than 0 intersections
+            if (intersections == 0) {
+                best = wall;
+                break;
+            }
+
+            int64_t score = -intersections;
+
+            if (score > best_score) {
+                best = wall;
+            }
+        }
+
+        assert(best);
+        M_WallCPtrVec_push_back(&sorted, best);
+    }
+    */
+
+    return sorted;
+}
+
 struct R_BSP R_BSP(struct M_SectorVec *sects) {
     assert(sects->size > 0);
     assert(sects->elems[0].walls.size > 0);
@@ -131,10 +238,17 @@ struct R_BSP R_BSP(struct M_SectorVec *sects) {
     struct R_BSP ret;
     ret.root = alloc_and_init_node(&sects->elems[0].walls.elems[0]);
 
-    for (isize_t i = 0; i < sects->size; ++i) {
-        const struct M_Sector *sect = &sects->elems[i];
-        for (isize_t j = 0; j < sect->walls.size; ++j) {
-            R_insert_wall(ret.root, &sect->walls.elems[j]);
+    if (OPTIMIZE_BSP) {
+        struct M_WallCPtrVec sorted = sort_walls(sects);
+        for (isize_t i = 0; i < sorted.size; ++i)
+            R_insert_wall(ret.root, sorted.elems[i]);
+        M_WallCPtrVec_deinit(&sorted, NULL);
+    } else {
+        for (isize_t i = 0; i < sects->size; ++i) {
+            const struct M_Sector *sect = &sects->elems[i];
+            for (isize_t j = 0; j < sect->walls.size; ++j) {
+                R_insert_wall(ret.root, &sect->walls.elems[j]);
+            }
         }
     }
 
