@@ -2,6 +2,7 @@
 
 #include "m_mover.h"
 #include "m_thing.h"
+#include "p_guns.h"
 #include "r_bsp.h"
 #include "vec3.h"
 #include <stdint.h>
@@ -39,6 +40,8 @@ struct P_Player {
     int32_t max_health;
     int32_t armor;
     int32_t max_armor;
+
+    enum P_GunType gun;
 };
 
 struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,

@@ -110,7 +110,7 @@ static bool check_thing_collision(const struct M_Thing *self,
                                   struct Vec3 new_pos,
                                   const struct M_Thing *other)
 {
-    if (other->disabled)
+    if (other->disabled || !other->attribs.has_collision)
         return false;
 
     if (above_thing(self, new_pos, other) || below_thing(self, new_pos, other))
@@ -225,6 +225,7 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
         ret.next_base_tex = 0;
         ret.update_tex_cd = FLT_MAX;
         ret.has_gravity = true;
+        ret.has_collision = false;
         ret.pickup = pickup_bucket;
         ret.move = dummy_move;
         ret.switch_dir_cd = 0.f;
@@ -239,6 +240,7 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
         ret.next_base_tex = 4;
         ret.update_tex_cd = FLT_MAX;
         ret.has_gravity = true;
+        ret.has_collision = true;
         ret.pickup = dummy_pickup;
         ret.move = move_knight;
         ret.switch_dir_cd = enemy_switch_dir_cd;
@@ -252,6 +254,7 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
         ret.base_tex = 16;
         ret.update_tex_cd = FLT_MAX;
         ret.has_gravity = false;
+        ret.has_collision = false;
         ret.pickup = dummy_pickup;
         ret.move = move_particle;
         ret.switch_dir_cd = FLT_MAX;
@@ -265,6 +268,7 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
         ret.base_tex = 20;
         ret.update_tex_cd = FLT_MAX;
         ret.has_gravity = false;
+        ret.has_collision = false;
         ret.pickup = dummy_pickup;
         ret.move = move_particle;
         ret.switch_dir_cd = FLT_MAX;
@@ -478,7 +482,7 @@ struct M_Thing *M_closest_thing_hit(const struct M_ThingVec *things,
 
     for (isize_t i = 0; i < things->size; ++i) {
         const struct M_Thing *thing = &things->elems[i];
-        if (thing->disabled)
+        if (thing->disabled || !thing->attribs.has_collision)
             continue;
 
         struct Math_AABB2D box = M_thing_aabb2d(thing);

@@ -32,6 +32,8 @@ static void reload_map(struct M_SectorVec *sects, struct Tx_TexVec *texs,
     *sects = M_SectorVec();
     Tx_TexVec_deinit(texs, Tx_Tex_deinit);
     *texs = Tx_TexVec();
+    M_ThingVec_deinit(things, NULL);
+    *things = M_ThingVec();
 
     struct P_Player dummy_player;
     M_load("../resources/m1.txt", sects, texs, things, &dummy_player);

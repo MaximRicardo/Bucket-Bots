@@ -9,12 +9,14 @@
 #include "math_funcs.h"
 #include "math_line.h"
 #include "math_plane.h"
+#include "p_guns.h"
 #include "p_input.h"
 #include "r_bsp.h"
 #include "r_palette.h"
+#include "random.h"
 #include "vec2.h"
 #include "vec3.h"
-#include <stdio.h>
+#include <stdint.h>
 
 #define MOVED_EPSILON 0.1f
 #define INTERACT_DIST 2.f
@@ -61,6 +63,7 @@ struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
     ret.max_health = 100;
     ret.armor = 0;
     ret.max_armor = 100;
+    ret.gun = P_PISTOL;
     return ret;
 }
 
@@ -130,7 +133,8 @@ static struct Vec3 apply_thing_collision(struct Vec3 old_pos,
     struct Math_Plane hit_plane;
     if (Math_aabb2d_collision(&old_box, movdist_2d, &thing_box, &hit_p,
                               &hit_plane)) {
-        if (thing->attribs.pickup(thing, player))
+        if (thing->attribs.pickup(thing, player) ||
+            !thing->attribs.has_collision)
             return new_pos;
         hit_p = Vec2_add(hit_p, Vec2_mul(hit_plane.normal, COLL_MOV_BACK_DIST));
         return Vec3(hit_p.x, hit_p.y, new_pos.z);
@@ -244,6 +248,10 @@ void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
     if (P_key_down(P_KEY_RIGHT))
         self->yaw += rot_dist;
 
+    if (P_key_pressed(P_KEY_ONE))
+        self->gun = P_PISTOL;
+    if (P_key_pressed(P_KEY_TWO))
+        self->gun = P_SHOTGUN;
     if (P_key_pressed(P_KEY_E))
         P_interact(self, bsp, movers);
     if (P_key_pressed(P_KEY_F))
@@ -301,14 +309,13 @@ void P_interact(struct P_Player *self, const struct R_BSP *bsp,
     M_add_mover(movers, &new);
 }
 
-void P_shoot(struct P_Player *self, const struct R_BSP *bsp,
-             struct M_ThingVec *things)
+static void shoot_pellet(const struct P_Player *self, const struct R_BSP *bsp,
+                         struct M_ThingVec *things, struct Vec2 dir,
+                         int32_t dmg)
 {
-    R_change_palette(R_SHOOT_PALETTE, SHOOT_PALETTE_TIME);
-
     struct Vec2 pos2d = Vec3_to_Vec2(self->pos);
-    struct Math_Line line = Math_Line(
-        pos2d, Vec2_add(pos2d, Vec2_mul(P_forward_vec(self), MAX_SHOOT_DIST)));
+    struct Math_Line line =
+        Math_Line(pos2d, Vec2_add(pos2d, Vec2_mul(dir, MAX_SHOOT_DIST)));
 
     struct Vec2 m_hit_p;
     struct M_Wall m_hit_w;
@@ -327,9 +334,24 @@ void P_shoot(struct P_Player *self, const struct R_BSP *bsp,
 
         M_ThingVec_push_back(things, thing);
     } else if (hit_thing) {
-        hit_thing->attribs.health -= 10;
+        hit_thing->attribs.health -= dmg;
         M_ThingVec_push_back(things,
                              M_Thing(Vec3(hit_p.x, hit_p.y, hit_thing->pos.z),
                                      M_BLOOD_PARTICLE_THING));
+    }
+}
+
+void P_shoot(struct P_Player *self, const struct R_BSP *bsp,
+             struct M_ThingVec *things)
+{
+    R_change_palette(R_SHOOT_PALETTE, SHOOT_PALETTE_TIME);
+
+    struct P_GunInfo info = P_get_gun_info(self->gun);
+
+    for (isize_t i = 0; i < info.n_pellets; ++i) {
+        float angle_off = Math_mix(-info.hor_spread / 2.f,
+                                   info.hor_spread / 2.f, RNG_normalized());
+        struct Vec2 dir = Vec2_rotate(P_forward_vec(self), angle_off);
+        shoot_pellet(self, bsp, things, dir, info.pellet_dmg);
     }
 }

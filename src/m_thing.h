@@ -31,6 +31,7 @@ struct M_ThingAttribs {
     isize_t next_base_tex;
     float update_tex_cd;
     bool has_gravity;
+    bool has_collision;
     // returns false if the item can't be picked up
     bool (*pickup)(struct M_Thing *self, struct P_Player *player);
     void (*move)(struct M_Thing *self, const struct P_Player *player,

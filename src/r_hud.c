@@ -25,9 +25,9 @@ void R_render_hud(struct R_Frame *frame, const struct Tx_HudTexs *texs,
     int32_t hud_y = R_scr_height - texs->main.height;
 
     struct Vec2i gun_sway = gun_t_to_offset(texs->gun_move_t);
-    Tx_render(&texs->guns[0], frame,
-              Vec2i_add(Vec2i(160 - texs->guns[0].width / 2,
-                              hud_y - texs->guns[0].height),
+    Tx_render(&texs->guns[player->gun], frame,
+              Vec2i_add(Vec2i(160 - texs->guns[player->gun].width / 2,
+                              hud_y - texs->guns[player->gun].height),
                         gun_sway),
               Vec2(1.f, 1.f));
 

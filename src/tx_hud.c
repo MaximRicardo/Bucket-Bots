@@ -16,6 +16,7 @@ struct Tx_HudTexs Tx_HudTexs(void)
     ret.faces[2] = Tx_Tex(TX_HUD_TEX_DIR "hud_face_1.png");
     Tx_mirror_hor(&ret.faces[2]);
     ret.guns[0] = Tx_Tex(TX_HUD_TEX_DIR "pistol.png");
+    ret.guns[1] = Tx_Tex(TX_HUD_TEX_DIR "shotgun.png");
     ret.cur_face = 2;
     ret.update_face_cd = TX_HUD_MAX_FACE_CD;
     return ret;

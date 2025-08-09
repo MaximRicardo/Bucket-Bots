@@ -1,6 +1,7 @@
 #pragma once
 
 #include "isize.h"
+#include "p_guns.h"
 #include "tx_tex.h"
 
 #define TX_HUD_TEX_DIR "../resources/"
@@ -15,7 +16,7 @@ struct Tx_HudTexs {
     isize_t cur_face;
     float update_face_cd;
 
-    struct Tx_Tex guns[1];
+    struct Tx_Tex guns[P_N_GUN_TYPES];
     float gun_move_t; // used to make the gun sway while moving
 };
 

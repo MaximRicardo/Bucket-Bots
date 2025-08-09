@@ -40,3 +40,8 @@ uint8_t RNG_in_range(uint8_t min, uint8_t max)
     num %= range;
     return num + min;
 }
+
+float RNG_normalized(void)
+{
+    return (float)RNG_gen() / RNG_MAX;
+}
