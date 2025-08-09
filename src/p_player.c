@@ -16,6 +16,7 @@
 #include "vec2.h"
 #include "vec3.h"
 #include <stdint.h>
+#include <string.h>
 
 #define MOVED_EPSILON 0.1f
 #define INTERACT_DIST 2.f
@@ -241,6 +242,9 @@ void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
     for (isize_t i = 0; i < N_COLLISION_PASSES; ++i)
         self->pos = apply_map_collision(old_pos, self->pos, bsp);
     self->pos = apply_things_collision(old_pos, self->pos, things, self);
+    // force the player to be inside the map cuz the collision sucks ass
+    if (R_get_point_sector(bsp, Vec3_to_Vec2(self->pos)) == NULL)
+        self->pos = old_pos;
 
     self->moved = Vec3_dist(self->pos, old_pos) >= MOVED_EPSILON * delta_time;
 
