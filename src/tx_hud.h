@@ -10,12 +10,16 @@
 struct Tx_HudTexs {
 
     struct Tx_Tex main;
-    struct Tx_Tex faces[TX_N_HUD_FACES];
 
+    struct Tx_Tex faces[TX_N_HUD_FACES];
     isize_t cur_face;
     float update_face_cd;
+
+    struct Tx_Tex guns[1];
+    float gun_move_t; // used to make the gun sway while moving
 };
 
 struct Tx_HudTexs Tx_HudTexs(void);
 void Tx_HudTexs_deinit(struct Tx_HudTexs *self);
-void Tx_update_hud(struct Tx_HudTexs *self, float delta_time);
+void Tx_update_hud(struct Tx_HudTexs *self, float delta_time,
+                   bool player_moved);

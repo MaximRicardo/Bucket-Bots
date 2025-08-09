@@ -1,4 +1,7 @@
 #include "math_line.h"
+#include "isize.h"
+#include "macros.h"
+#include "math_aabb.h"
 #include "math_funcs.h"
 #include "math_plane.h"
 #include <math.h>
@@ -70,4 +73,19 @@ bool Math_lines_intersection(const struct Math_Line *a,
     float t;
     *hit_p = Math_line_plane_intersection(&a_p, b->start, b->end, &t);
     return true;
+}
+
+bool Math_line_aabb2d_intersection(const struct Math_Line *line,
+                                   const struct Math_AABB2D *box,
+                                   struct Vec2 *hit_p)
+{
+    struct Math_Line b_lines[4];
+    Math_aabb2d_lines(box, b_lines);
+
+    for (isize_t i = 0; i < S_ARR_LEN(b_lines); ++i) {
+        if (Math_lines_intersection(line, &b_lines[i], hit_p))
+            return true;
+    }
+
+    return false;
 }

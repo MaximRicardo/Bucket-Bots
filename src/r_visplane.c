@@ -59,6 +59,9 @@ void R_render_visplane(const struct R_Visplane *self, const struct Tx_Tex *tex,
             else if (x >= R_scr_width)
                 break;
 
+            if (frame->clmn_depths[x] != FLT_MAX)
+                continue;
+
             isize_t idx = Idx_2d_to_1d(Vec2i(x, y), R_scr_width);
             if (frame->px_depths[idx] != FLT_MAX)
                 continue;

@@ -268,6 +268,9 @@ static void render_ceiling(const struct M_Wall *wall, const struct Tx_Tex *tex,
                            int32_t end_x, const struct P_Player *camera,
                            struct R_Frame *frame)
 {
+    if (start_top < 0 && end_top < 0)
+        return;
+
     struct R_Visplane ceiling = R_Visplane(0, MATH_MAX(start_top, end_top));
     struct Math_Plane cam_p = Math_player_plane(camera);
     float x_slope = start_top == end_top
@@ -307,6 +310,9 @@ static void render_floor(const struct M_Wall *wall, const struct Tx_Tex *tex,
                          int32_t start_x, int32_t end_x,
                          const struct P_Player *camera, struct R_Frame *frame)
 {
+    if (start_bottom >= R_scr_height && end_bottom >= R_scr_height)
+        return;
+
     struct R_Visplane floor =
         R_Visplane(MATH_MIN(start_bottom, end_bottom), R_scr_height - 1);
     float flat_height = wall->parent->bottom;

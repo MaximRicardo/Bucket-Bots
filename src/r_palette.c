@@ -2,6 +2,7 @@
 #include "isize.h"
 #include "math_funcs.h"
 #include <assert.h>
+#include <float.h>
 #include <stdint.h>
 
 const struct ColorRGBA R_palettes[R_N_PALETTES][R_PALETTE_SIZE] =
@@ -13,6 +14,8 @@ const struct ColorRGBA *R_cur_palette = R_palettes[R_DEFAULT_PALETTE];
 isize_t R_colormaps[R_N_COLORMAPS][R_COLORMAP_SIZE] =
 #include "colormap.data"
     ;
+
+static float to_default_cd = FLT_MAX;
 
 // from https://quakewiki.org/wiki/Quake_palette written by metlslime
 isize_t R_closest_pal_color(isize_t palette, struct ColorRGBA color)
@@ -52,4 +55,19 @@ isize_t R_set_color_brightness(isize_t color, float new_brightness)
     colormap = max_lighting_map - colormap;
 
     return R_colormaps[colormap][color];
+}
+
+void R_change_palette(isize_t new_palette, float time_til_default)
+{
+    R_cur_palette = R_palettes[new_palette];
+    to_default_cd = time_til_default;
+}
+
+void R_update_palette(float delta_time)
+{
+    to_default_cd -= delta_time;
+    if (to_default_cd <= 0.f) {
+        to_default_cd = FLT_MAX;
+        R_cur_palette = R_palettes[R_DEFAULT_PALETTE];
+    }
 }

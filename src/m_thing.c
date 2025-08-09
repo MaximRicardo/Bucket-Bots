@@ -5,6 +5,7 @@
 #include "macros.h"
 #include "math_aabb.h"
 #include "math_funcs.h"
+#include "math_line.h"
 #include "math_plane.h"
 #include "math_vals.h"
 #include "p_player.h"
@@ -17,13 +18,21 @@
 #include "vec2.h"
 #include "vec2i.h"
 #include "vec3.h"
+#include <assert.h>
+#include <float.h>
 #include <math.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <string.h>
 
 static const struct Vec2 bucket_size = {.x = 1.f, .y = 1.f};
 static const struct Vec2 knight_size = {.x = 1.25f, .y = 2.5f};
-
 static const float enemy_switch_dir_cd = 2.f;
+static const float default_health = 1000000.f; // unkillable
+static const float knight_max_health = 50.f;
+static const isize_t death_0_tex_idx = 8;
+static const isize_t death_1_tex_idx = 12;
+static const float death_anim_length = 1.f;
 
 static bool dummy_pickup(struct M_Thing *self, struct P_Player *player)
 {
@@ -193,21 +202,28 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
     case M_BUCKET_THING:
         ret.size = bucket_size;
         ret.base_tex = 0;
+        ret.next_base_tex = 0;
+        ret.update_tex_cd = FLT_MAX;
         ret.has_gravity = true;
         ret.pickup = pickup_bucket;
         ret.move = dummy_move;
         ret.switch_dir_cd = 0.f;
         ret.dir = Vec2(0.f, 0.f);
+        ret.health = default_health;
         break;
 
     case M_KNIGHT_THING:
         ret.size = knight_size;
         ret.base_tex = 4;
+        ret.next_base_tex = 4;
+        ret.update_tex_cd = FLT_MAX;
         ret.has_gravity = true;
         ret.pickup = dummy_pickup;
         ret.move = move_knight;
         ret.switch_dir_cd = enemy_switch_dir_cd;
         ret.dir = Vec2(0.f, 0.f);
+        ret.health = knight_max_health;
+        break;
     }
 
     return ret;
@@ -219,6 +235,7 @@ struct M_Thing M_Thing(struct Vec3 pos, enum M_ThingType type)
     ret.pos = pos;
     ret.yaw = 0.f;
     ret.disabled = false;
+    ret.dead = false;
     ret.type = type;
     ret.attribs = M_ThingAttribs(ret.type);
     return ret;
@@ -287,6 +304,7 @@ static void render_px(struct Vec2i px, struct Vec2 tx_pos,
 {
     struct Vec2i phys_tx = Tx_norm_to_phys(tex, tx_pos);
     isize_t txl = Idx_2d_to_1d(phys_tx, tex->width);
+    assert(txl < Tx_n_texels(tex) && txl >= 0);
 
     if (tex->texels[txl] == R_TRANSPARENT_IDX)
         return;
@@ -340,6 +358,13 @@ void M_render_thing(const struct M_Thing *self, const struct P_Player *player,
     }
 }
 
+struct Math_AABB2D M_thing_aabb2d(const struct M_Thing *self)
+{
+    return Math_AABB2D_from_center(
+        Vec3_to_Vec2(self->pos),
+        Vec2(self->attribs.size.x, self->attribs.size.y));
+}
+
 static void apply_gravity(struct M_Thing *self, const struct R_BSP *bsp)
 {
     // TODO: actually implement this properly
@@ -355,8 +380,26 @@ void M_update_thing(struct M_Thing *self, const struct P_Player *player,
                     const struct M_ThingVec *things, const struct R_BSP *bsp,
                     float delta_time)
 {
-    if (self->attribs.has_gravity)
+    self->attribs.update_tex_cd -= delta_time;
+    if (self->attribs.update_tex_cd <= 0.f) {
+        self->attribs.update_tex_cd = FLT_MAX;
+        self->attribs.base_tex = self->attribs.next_base_tex;
+    }
+
+    if (self->disabled)
+        return;
+
+    if (self->attribs.health <= 0) {
+        self->disabled = true;
+        self->dead = true;
+        self->attribs.base_tex = death_0_tex_idx;
+        self->attribs.next_base_tex = death_1_tex_idx;
+        self->attribs.update_tex_cd = death_anim_length;
+        return;
+    }
+    if (self->attribs.has_gravity) {
         apply_gravity(self, bsp);
+    }
 
     self->attribs.move(self, player, things, bsp, delta_time);
 }
@@ -366,6 +409,35 @@ void M_update_things(struct M_ThingVec *things, const struct P_Player *player,
 {
     for (isize_t i = 0; i < things->size; ++i)
         M_update_thing(&things->elems[i], player, things, bsp, delta_time);
+}
+
+struct M_Thing *M_closest_thing_hit(const struct M_ThingVec *things,
+                                    const struct Math_Line *line,
+                                    struct Vec2 *hit_p)
+{
+    const struct M_Thing *closest = NULL;
+    float closest_d = FLT_MAX;
+
+    for (isize_t i = 0; i < things->size; ++i) {
+        const struct M_Thing *thing = &things->elems[i];
+        if (thing->disabled)
+            continue;
+
+        struct Math_AABB2D box = M_thing_aabb2d(thing);
+        struct Vec2 p;
+        if (!Math_line_aabb2d_intersection(line, &box, &p))
+            continue;
+
+        float dist = Vec2_dist(line->start, p);
+        if (dist < closest_d) {
+            *hit_p = p;
+            closest = thing;
+            closest_d = dist;
+        }
+    }
+
+    // fuck you const correctness
+    return (struct M_Thing *)closest;
 }
 
 DEFINE_VECTORIMPL_FUNCS(M_ThingVec, struct M_Thing)

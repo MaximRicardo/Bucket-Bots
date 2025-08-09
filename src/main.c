@@ -11,6 +11,7 @@
 #include "r_frame.h"
 #include "r_io.h"
 #include "r_main.h"
+#include "r_palette.h"
 #include "screen.h"
 #include "t_ticks.h"
 #include "tx_hud.h"
@@ -84,8 +85,9 @@ int main(int argc, char *argv[])
 
         P_update(&player, delta_time, &bsp, &things, &movers);
         M_update_things(&things, &player, &bsp, delta_time);
-        Tx_update_hud(&hud, delta_time);
+        Tx_update_hud(&hud, delta_time, player.moved);
         M_run_movers(&movers, delta_time);
+        R_update_palette(delta_time);
 
         R_render_world(&player, &frame, &texs, &thing_texs, &hud, &bsp,
                        &things);

@@ -11,13 +11,17 @@
 #include "math_plane.h"
 #include "p_input.h"
 #include "r_bsp.h"
+#include "r_palette.h"
 #include "vec2.h"
 #include "vec3.h"
 
+#define MOVED_EPSILON 0.1f
 #define INTERACT_DIST 2.f
 #define N_COLLISION_PASSES 3
 #define COLL_MOV_BACK_DIST 0.02f
 #define GROUNDED_EPSILON 0.01f
+#define MAX_SHOOT_DIST 1000.f
+#define SHOOT_PALETTE_TIME 0.1f
 
 static float player_bottom_at_z(float z)
 {
@@ -51,6 +55,7 @@ struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
     ret.move_force = move_force;
     ret.strafe_force = strafe_force;
     ret.turn_speed = turn_speed;
+    ret.moved = false;
     ret.health = 100;
     ret.max_health = 100;
     ret.armor = 0;
@@ -201,6 +206,8 @@ static void update_pos(struct P_Player *self, float delta_time,
 void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
               struct M_ThingVec *things, struct M_MoverVec *movers)
 {
+    self->moved = false;
+
     apply_friction(self);
 
     struct Vec3 forward_force =
@@ -228,6 +235,8 @@ void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
         self->pos = apply_map_collision(old_pos, self->pos, bsp);
     self->pos = apply_things_collision(old_pos, self->pos, things, self);
 
+    self->moved = Vec3_dist(self->pos, old_pos) >= MOVED_EPSILON * delta_time;
+
     float rot_dist = self->turn_speed * delta_time;
     if (P_key_down(P_KEY_LEFT))
         self->yaw -= rot_dist;
@@ -236,6 +245,8 @@ void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
 
     if (P_key_pressed(P_KEY_E))
         P_interact(self, bsp, movers);
+    if (P_key_pressed(P_KEY_F))
+        P_shoot(self, bsp, things); // haha shoot self
 }
 
 bool P_grounded(struct P_Player *self, const struct R_BSP *bsp)
@@ -287,4 +298,29 @@ void P_interact(struct P_Player *self, const struct R_BSP *bsp,
     sect->activated = !sect->activated;
     struct M_Mover new = M_Mover(sect);
     M_add_mover(movers, &new);
+}
+
+void P_shoot(struct P_Player *self, const struct R_BSP *bsp,
+             struct M_ThingVec *things)
+{
+    R_change_palette(R_SHOOT_PALETTE, SHOOT_PALETTE_TIME);
+
+    struct Vec2 pos2d = Vec3_to_Vec2(self->pos);
+    struct Math_Line line = Math_Line(
+        pos2d, Vec2_add(pos2d, Vec2_mul(P_forward_vec(self), MAX_SHOOT_DIST)));
+
+    struct Vec2 hit_p;
+    struct M_Thing *hit_thing = M_closest_thing_hit(things, &line, &hit_p);
+    if (!hit_thing)
+        return;
+
+    struct Vec2 m_hit_p;
+    struct M_Wall m_hit_w;
+    R_line_bsp_intersection(&line, self->pos.z, self->pos.z, bsp, true,
+                            &m_hit_p, &m_hit_w);
+
+    if (Vec2_dist(m_hit_p, line.start) < Vec2_dist(hit_p, line.start))
+        return;
+
+    hit_thing->attribs.health -= 10;
 }

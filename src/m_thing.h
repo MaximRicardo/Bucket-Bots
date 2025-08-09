@@ -1,6 +1,7 @@
 #pragma once
 
 #include "isize.h"
+#include "math_aabb.h"
 #include "r_bsp.h"
 #include "r_frame.h"
 #include "tx_tex.h"
@@ -11,6 +12,7 @@
 struct P_Player;
 
 struct M_Thing;
+struct M_ThingVec;
 
 enum M_ThingType {
 
@@ -24,6 +26,8 @@ struct M_ThingAttribs {
 
     struct Vec2 size;
     isize_t base_tex;
+    isize_t next_base_tex;
+    float update_tex_cd;
     bool has_gravity;
     // returns false if the item can't be picked up
     bool (*pickup)(struct M_Thing *self, struct P_Player *player);
@@ -32,6 +36,7 @@ struct M_ThingAttribs {
                  float delta_time);
     float switch_dir_cd;
     struct Vec2 dir;
+    float health;
 };
 
 struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type);
@@ -42,6 +47,7 @@ struct M_Thing {
     float yaw;
 
     bool disabled;
+    bool dead; // if this is true, disabled is also true but not vice versa.
 
     enum M_ThingType type;
 
@@ -63,9 +69,13 @@ void M_render_thing(const struct M_Thing *self, const struct P_Player *player,
 void M_update_thing(struct M_Thing *self, const struct P_Player *player,
                     const struct M_ThingVec *things, const struct R_BSP *bsp,
                     float delta_time);
+struct Math_AABB2D M_thing_aabb2d(const struct M_Thing *self);
 
 VECTORIMPL_CREATE_STRUCT(M_ThingVec, struct M_Thing);
 DECLARE_VECTORIMPL_FUNCS(M_ThingVec, struct M_Thing)
 
 void M_update_things(struct M_ThingVec *things, const struct P_Player *player,
                      const struct R_BSP *bsp, float delta_time);
+struct M_Thing *M_closest_thing_hit(const struct M_ThingVec *things,
+                                    const struct Math_Line *line,
+                                    struct Vec2 *hit_p);

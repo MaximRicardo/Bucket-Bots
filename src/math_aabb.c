@@ -23,7 +23,8 @@ struct Math_AABB2D Math_AABB2D_from_center(struct Vec2 center, struct Vec2 size)
     return ret;
 }
 
-void Math_aabb2d_lines(struct Math_AABB2D *self, struct Math_Line lines[4])
+void Math_aabb2d_lines(const struct Math_AABB2D *self,
+                       struct Math_Line lines[4])
 {
     lines[0] = Math_Line(Vec2(self->min.x, self->min.y),
                          Vec2(self->max.x, self->min.y));

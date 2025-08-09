@@ -1,8 +1,11 @@
 #include "tx_hud.h"
 #include "isize.h"
 #include "macros.h"
+#include "math_vals.h"
+#include "r_hud.h"
 #include "random.h"
 #include "tx_tex.h"
+#include <math.h>
 
 struct Tx_HudTexs Tx_HudTexs(void)
 {
@@ -12,6 +15,7 @@ struct Tx_HudTexs Tx_HudTexs(void)
     ret.faces[1] = Tx_Tex(TX_HUD_TEX_DIR "hud_face_1.png");
     ret.faces[2] = Tx_Tex(TX_HUD_TEX_DIR "hud_face_1.png");
     Tx_mirror_hor(&ret.faces[2]);
+    ret.guns[0] = Tx_Tex(TX_HUD_TEX_DIR "pistol.png");
     ret.cur_face = 2;
     ret.update_face_cd = TX_HUD_MAX_FACE_CD;
     return ret;
@@ -24,8 +28,18 @@ void Tx_HudTexs_deinit(struct Tx_HudTexs *self)
     Tx_Tex_deinit(&self->main);
 }
 
-void Tx_update_hud(struct Tx_HudTexs *self, float delta_time)
+static void update_gun_sway(struct Tx_HudTexs *self, float delta_time,
+                            bool player_moved)
 {
+    if (player_moved ||
+        fmodf(self->gun_move_t, MATH_PI / R_GUN_SWAY_SPEED) >= delta_time * 2.f)
+        self->gun_move_t += delta_time;
+}
+
+void Tx_update_hud(struct Tx_HudTexs *self, float delta_time, bool player_moved)
+{
+    update_gun_sway(self, delta_time, player_moved);
+
     if (self->update_face_cd > 0.f) {
         self->update_face_cd -= delta_time;
     } else {

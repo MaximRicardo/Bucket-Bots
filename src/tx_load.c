@@ -17,6 +17,14 @@ struct Tx_TexVec Tx_load_things(void)
     Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "knight_2.png"));
     Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "knight_1.png"));
     Tx_mirror_hor(Tx_TexVec_back_ptr(&texs));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "death_0.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "death_0.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "death_0.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "death_0.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "death_1.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "death_1.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "death_1.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "death_1.png"));
 
     return texs;
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "m_mover.h"
+#include "m_thing.h"
 #include "r_bsp.h"
 #include "vec3.h"
 #include <stdint.h>
@@ -31,6 +32,8 @@ struct P_Player {
     float strafe_force;
     float turn_speed;
 
+    bool moved; // only applies to the current frame
+
     int32_t health;
     int32_t max_health;
     int32_t armor;
@@ -51,3 +54,5 @@ void P_interact(struct P_Player *self, const struct R_BSP *bsp,
                 struct M_MoverVec *movers);
 float P_bottom(struct P_Player *self);
 float P_top(struct P_Player *self);
+void P_shoot(struct P_Player *self, const struct R_BSP *bsp,
+             struct M_ThingVec *things);
