@@ -27,6 +27,7 @@
 
 static const struct Vec2 bucket_size = {.x = 1.f, .y = 1.f};
 static const struct Vec2 knight_size = {.x = 1.25f, .y = 2.5f};
+static const struct Vec2 shotgun_pickup_size = {.x = 1.f, .y = 1.f};
 static const struct Vec2 blood_particle_size = {.x = 0.1f, .y = 0.1f};
 static const struct Vec2 wall_particle_size = {.x = 0.1f, .y = 0.1f};
 
@@ -40,6 +41,23 @@ static const isize_t death_1_tex_idx = 12;
 static const float death_anim_length = 1.f;
 static const float enemy_aggro_radius = 10.f;
 
+static void set_pickup_palette(void)
+{
+    isize_t cur_pal = R_cur_palette_idx();
+    isize_t new_pal;
+    if (cur_pal == R_DEFAULT_PALETTE)
+        new_pal = R_FIRST_PICKUP_PALETTE;
+    else if (cur_pal == R_LAST_PICKUP_PALETTE)
+        new_pal = R_LAST_PICKUP_PALETTE;
+    else if (cur_pal >= R_FIRST_PICKUP_PALETTE &&
+             cur_pal < R_LAST_PICKUP_PALETTE)
+        new_pal = cur_pal + 1;
+    else
+        return;
+
+    R_change_palette(new_pal, 0.25f);
+}
+
 static bool dummy_pickup(struct M_Thing *self, struct P_Player *player)
 {
     (void)self;
@@ -51,9 +69,21 @@ static bool pickup_bucket(struct M_Thing *self, struct P_Player *player)
 {
     if (player->armor >= player->max_armor)
         return true;
+    set_pickup_palette();
 
     self->disabled = true;
     player->armor = MATH_MIN(player->armor + 25, player->max_armor);
+    return true;
+}
+
+static bool pickup_shotgun(struct M_Thing *self, struct P_Player *player)
+{
+    if (player->has_shotgun)
+        return true;
+    set_pickup_palette();
+
+    self->disabled = true;
+    player->has_shotgun = true;
     return true;
 }
 
@@ -250,6 +280,19 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
         ret.switch_dir_cd = enemy_switch_dir_cd;
         ret.dir = Vec2(0.f, 0.f);
         ret.health = knight_max_health;
+        ret.erase_on_death = false;
+        break;
+
+    case M_SHOTGUN_THING:
+        ret.size = shotgun_pickup_size;
+        ret.base_tex = 24;
+        ret.update_tex_cd = FLT_MAX;
+        ret.has_gravity = true;
+        ret.pickup = pickup_shotgun;
+        ret.move = dummy_move;
+        ret.switch_dir_cd = FLT_MAX;
+        ret.dir = Vec2(0.f, 0.f);
+        ret.health = default_health;
         ret.erase_on_death = false;
         break;
 

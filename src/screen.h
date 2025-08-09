@@ -17,6 +17,3 @@ void Scr_update(struct Screen *self, const void *pixels);
 /* must be called whenever the resolution is changed */
 void Scr_update_resolution(struct Screen *self);
 bool Scr_should_close(const struct Screen *self);
-
-// ONLY USED TO SHOW RENDERING STEP BY STEP
-extern struct Screen *last_scr;

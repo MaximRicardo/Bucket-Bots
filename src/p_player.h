@@ -43,6 +43,8 @@ struct P_Player {
 
     enum P_GunType gun;
     float shoot_cd;
+
+    bool has_shotgun;
 };
 
 struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,

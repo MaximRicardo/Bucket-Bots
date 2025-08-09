@@ -12,7 +12,6 @@
 #include "p_guns.h"
 #include "p_input.h"
 #include "r_bsp.h"
-#include "r_palette.h"
 #include "random.h"
 #include "vec2.h"
 #include "vec3.h"
@@ -65,6 +64,7 @@ struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
     ret.max_armor = 100;
     ret.gun = P_PISTOL;
     ret.shoot_cd = 0.f;
+    ret.has_shotgun = false;
     return ret;
 }
 
@@ -252,7 +252,7 @@ void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
 
     if (P_key_pressed(P_KEY_ONE))
         self->gun = P_PISTOL;
-    if (P_key_pressed(P_KEY_TWO))
+    if (P_key_pressed(P_KEY_TWO) && self->has_shotgun)
         self->gun = P_SHOTGUN;
     if (P_key_pressed(P_KEY_E))
         P_interact(self, bsp, movers);
@@ -348,8 +348,6 @@ void P_shoot(struct P_Player *self, const struct R_BSP *bsp,
 {
     if (self->shoot_cd > 0.f)
         return;
-
-    R_change_palette(R_SHOOT_PALETTE, SHOOT_PALETTE_TIME);
 
     struct P_GunInfo info = P_get_gun_info(self->gun);
     self->shoot_cd = info.fire_cd;

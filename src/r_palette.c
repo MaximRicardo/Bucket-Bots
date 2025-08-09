@@ -1,5 +1,6 @@
 #include "r_palette.h"
 #include "isize.h"
+#include "macros.h"
 #include "math_funcs.h"
 #include <assert.h>
 #include <float.h>
@@ -61,6 +62,11 @@ void R_change_palette(isize_t new_palette, float time_til_default)
 {
     R_cur_palette = R_palettes[new_palette];
     to_default_cd = time_til_default;
+}
+
+isize_t R_cur_palette_idx(void)
+{
+    return (R_cur_palette - R_palettes[0]) / S_ARR_LEN(R_palettes[0]);
 }
 
 void R_update_palette(float delta_time)

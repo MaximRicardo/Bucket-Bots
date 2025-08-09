@@ -11,7 +11,8 @@
 #define R_TRANSPARENT_IDX 247
 
 #define R_DEFAULT_PALETTE 0
-#define R_SHOOT_PALETTE 10
+#define R_FIRST_PICKUP_PALETTE 10
+#define R_LAST_PICKUP_PALETTE 12
 
 #define R_N_COLORMAPS 34
 #define R_COLORMAP_SIZE 256
@@ -27,4 +28,5 @@ isize_t R_closest_pal_color(isize_t palette, struct ColorRGBA color);
 isize_t R_set_color_brightness(isize_t color, float new_brightness);
 
 void R_change_palette(isize_t new_palette, float time_til_default);
+isize_t R_cur_palette_idx(void);
 void R_update_palette(float delta_time);

@@ -37,7 +37,6 @@ struct Screen Screen(const char *title)
 
     scr.info->screen_tex = init_scr_tex();
 
-    last_scr = &scr;
     return scr;
 }
 
@@ -73,7 +72,5 @@ bool Scr_should_close(const struct Screen *self)
     (void)self;
     return WindowShouldClose();
 }
-
-extern struct Screen *last_scr = NULL;
 
 #endif

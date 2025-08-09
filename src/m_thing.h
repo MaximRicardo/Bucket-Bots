@@ -19,6 +19,7 @@ enum M_ThingType {
     M_BUCKET_THING, // This, is a bucket.
                     // Dear God..
     M_KNIGHT_THING,
+    M_SHOTGUN_THING,
     M_BLOOD_PARTICLE_THING, // generated when you shoot an enemy
     M_WALL_PARTICLE_THING,  // generated when you shoot a wall
 
