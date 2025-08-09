@@ -15,8 +15,10 @@ struct Tx_HudTexs Tx_HudTexs(void)
     ret.faces[1] = Tx_Tex(TX_HUD_TEX_DIR "hud_face_1.png");
     ret.faces[2] = Tx_Tex(TX_HUD_TEX_DIR "hud_face_1.png");
     Tx_mirror_hor(&ret.faces[2]);
-    ret.guns[0] = Tx_Tex(TX_HUD_TEX_DIR "pistol.png");
-    ret.guns[1] = Tx_Tex(TX_HUD_TEX_DIR "shotgun.png");
+    ret.guns[0][0] = Tx_Tex(TX_HUD_TEX_DIR "pistol.png");
+    ret.guns[1][0] = Tx_Tex(TX_HUD_TEX_DIR "pistol_1.png");
+    ret.guns[0][1] = Tx_Tex(TX_HUD_TEX_DIR "shotgun.png");
+    ret.guns[1][1] = Tx_Tex(TX_HUD_TEX_DIR "shotgun_1.png");
     ret.cur_face = 2;
     ret.update_face_cd = TX_HUD_MAX_FACE_CD;
     return ret;
@@ -26,8 +28,9 @@ void Tx_HudTexs_deinit(struct Tx_HudTexs *self)
 {
     for (isize_t i = 0; i < S_ARR_LEN(self->faces); ++i)
         Tx_Tex_deinit(&self->faces[i]);
-    for (isize_t i = 0; i < S_ARR_LEN(self->guns); ++i)
-        Tx_Tex_deinit(&self->guns[i]);
+    for (isize_t j = 0; j < S_ARR_LEN(self->guns); ++j)
+        for (isize_t i = 0; i < S_ARR_LEN(self->guns[j]); ++i)
+            Tx_Tex_deinit(&self->guns[j][i]);
     Tx_Tex_deinit(&self->main);
 }
 

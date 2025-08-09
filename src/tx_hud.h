@@ -16,7 +16,8 @@ struct Tx_HudTexs {
     isize_t cur_face;
     float update_face_cd;
 
-    struct Tx_Tex guns[P_N_GUN_TYPES];
+    // first array for default frame, second for shooting frame
+    struct Tx_Tex guns[2][P_N_GUN_TYPES];
     float gun_move_t; // used to make the gun sway while moving
 };
 
