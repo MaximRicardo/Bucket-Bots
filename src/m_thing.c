@@ -38,6 +38,7 @@ static const float wall_particle_max_health = 0.5f;
 static const isize_t death_0_tex_idx = 8;
 static const isize_t death_1_tex_idx = 12;
 static const float death_anim_length = 1.f;
+static const float enemy_aggro_radius = 10.f;
 
 static bool dummy_pickup(struct M_Thing *self, struct P_Player *player)
 {
@@ -154,6 +155,9 @@ static bool check_player_collision(const struct M_Thing *self,
     p_thing.pos = player->pos;
     // assumes the player hitbox is actually large in the x and y axes
     p_thing.attribs.size = Vec2(P_HITBOX_SIZE.x, P_HITBOX_SIZE.z);
+    p_thing.disabled = false;
+    p_thing.dead = false;
+    p_thing.attribs.has_collision = true;
 
     return check_thing_collision(self, new_pos, &p_thing);
 }
@@ -288,6 +292,7 @@ struct M_Thing M_Thing(struct Vec3 pos, enum M_ThingType type)
     ret.yaw = 0.f;
     ret.disabled = false;
     ret.dead = false;
+    ret.aggrod = false;
     ret.type = type;
     ret.attribs = M_ThingAttribs(ret.type);
     return ret;
@@ -376,7 +381,7 @@ void M_render_thing(const struct M_Thing *self, const struct P_Player *player,
 {
     const struct M_Sector *sect =
         R_get_point_sector(bsp, Vec3_to_Vec2(self->pos));
-    if (!sect)
+    if (!sect || !sect->visible)
         return;
 
     struct Math_Plane plr_plane = Math_player_plane(player);
@@ -428,10 +433,20 @@ static void apply_gravity(struct M_Thing *self, const struct R_BSP *bsp)
     self->pos.z = sect->bottom + self->attribs.size.y / 2.f;
 }
 
+static bool check_if_aggrod(const struct M_Thing *self,
+                            const struct P_Player *player)
+{
+    return Vec2_dist(Vec3_to_Vec2(self->pos), Vec3_to_Vec2(player->pos)) <
+           enemy_aggro_radius;
+}
+
 void M_update_thing(struct M_Thing *self, const struct P_Player *player,
                     const struct M_ThingVec *things, const struct R_BSP *bsp,
                     float delta_time)
 {
+    if (!self->aggrod)
+        self->aggrod = check_if_aggrod(self, player);
+
     self->attribs.update_tex_cd -= delta_time;
     if (self->attribs.update_tex_cd <= 0.f) {
         self->attribs.update_tex_cd = FLT_MAX;
@@ -453,7 +468,8 @@ void M_update_thing(struct M_Thing *self, const struct P_Player *player,
         apply_gravity(self, bsp);
     }
 
-    self->attribs.move(self, player, things, bsp, delta_time);
+    if (self->aggrod)
+        self->attribs.move(self, player, things, bsp, delta_time);
 }
 
 void M_update_things(struct M_ThingVec *things, const struct P_Player *player,

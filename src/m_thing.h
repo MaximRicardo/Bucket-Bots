@@ -51,7 +51,9 @@ struct M_Thing {
     float yaw;
 
     bool disabled;
-    bool dead; // if this is true, disabled is also true but not vice versa.
+    bool dead; // if this is true, disabled is also true but not necessarily
+               // vice versa.
+    bool aggrod;
 
     enum M_ThingType type;
 

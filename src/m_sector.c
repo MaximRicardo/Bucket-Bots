@@ -27,4 +27,15 @@ void M_Sector_deinit(struct M_Sector *self)
     M_WallVec_deinit(&self->walls, NULL);
 }
 
+void M_update_sector(struct M_Sector *self)
+{
+    self->visible = false;
+}
+
+void M_update_sectors(struct M_SectorVec *sects)
+{
+    for (isize_t i = 0; i < sects->size; ++i)
+        M_update_sector(&sects->elems[i]);
+}
+
 DEFINE_VECTORIMPL_FUNCS(M_SectorVec, struct M_Sector)

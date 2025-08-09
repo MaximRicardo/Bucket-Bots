@@ -64,6 +64,7 @@ struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
     ret.armor = 0;
     ret.max_armor = 100;
     ret.gun = P_PISTOL;
+    ret.shoot_cd = 0.f;
     return ret;
 }
 
@@ -212,6 +213,7 @@ void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
               struct M_ThingVec *things, struct M_MoverVec *movers)
 {
     self->moved = false;
+    self->shoot_cd -= delta_time;
 
     apply_friction(self);
 
@@ -344,9 +346,13 @@ static void shoot_pellet(const struct P_Player *self, const struct R_BSP *bsp,
 void P_shoot(struct P_Player *self, const struct R_BSP *bsp,
              struct M_ThingVec *things)
 {
+    if (self->shoot_cd > 0.f)
+        return;
+
     R_change_palette(R_SHOOT_PALETTE, SHOOT_PALETTE_TIME);
 
     struct P_GunInfo info = P_get_gun_info(self->gun);
+    self->shoot_cd = info.fire_cd;
 
     for (isize_t i = 0; i < info.n_pellets; ++i) {
         float angle_off = Math_mix(-info.hor_spread / 2.f,

@@ -26,6 +26,8 @@ void Tx_HudTexs_deinit(struct Tx_HudTexs *self)
 {
     for (isize_t i = 0; i < S_ARR_LEN(self->faces); ++i)
         Tx_Tex_deinit(&self->faces[i]);
+    for (isize_t i = 0; i < S_ARR_LEN(self->guns); ++i)
+        Tx_Tex_deinit(&self->guns[i]);
     Tx_Tex_deinit(&self->main);
 }
 

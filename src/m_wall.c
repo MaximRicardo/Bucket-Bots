@@ -212,6 +212,7 @@ static void render_column(int32_t x, int32_t bottom, int32_t top,
         frame->px_depths[idx] = depth;
         frame->pixels[idx] = R_cur_palette[R_apply_lighting(
             tex->texels[txl_idx], depth, wall->parent)];
+        wall->parent->visible = true;
     }
 }
 
@@ -440,7 +441,10 @@ struct M_Sector *M_portal_dest(const struct M_Wall *self,
     struct Vec2 c = M_wall_center(self);
     struct Math_Plane plane = Math_wall_plane(self);
     struct Vec2 p = Vec2_sub(c, Vec2_mul(plane.normal, PORTAL_WIDTH_EPSILON));
-    return R_get_point_sector(bsp, p);
+    struct M_Sector *ret = R_get_point_sector(bsp, p);
+    if (!ret)
+        Err_crash("portal leading to nowhere\n");
+    return ret;
 }
 
 DEFINE_VECTORIMPL_FUNCS(M_WallVec, struct M_Wall)

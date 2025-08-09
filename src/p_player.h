@@ -42,6 +42,7 @@ struct P_Player {
     int32_t max_armor;
 
     enum P_GunType gun;
+    float shoot_cd;
 };
 
 struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,

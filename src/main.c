@@ -85,6 +85,7 @@ int main(int argc, char *argv[])
         if (P_key_pressed(P_KEY_R))
             reload_map(&sects, &texs, &things, &bsp);
 
+        M_update_sectors(&sects);
         P_update(&player, delta_time, &bsp, &things, &movers);
         M_update_things(&things, &player, &bsp, delta_time);
         Tx_update_hud(&hud, delta_time, player.moved);
@@ -103,6 +104,7 @@ int main(int argc, char *argv[])
         Scr_update(&scr, frame.pixels);
     }
 
+    M_ThingVec_deinit(&things, NULL);
     M_MoverVec_deinit(&movers, NULL);
     R_BSP_deinit(&bsp);
     M_SectorVec_deinit(&sects, M_Sector_deinit);
