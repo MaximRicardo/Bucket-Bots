@@ -19,6 +19,8 @@ enum M_ThingType {
     M_BUCKET_THING, // This, is a bucket.
                     // Dear God..
     M_KNIGHT_THING,
+    M_BLOOD_PARTICLE_THING, // generated when you shoot an enemy
+    M_WALL_PARTICLE_THING,  // generated when you shoot a wall
 
 };
 
@@ -37,6 +39,7 @@ struct M_ThingAttribs {
     float switch_dir_cd;
     struct Vec2 dir;
     float health;
+    bool erase_on_death;
 };
 
 struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type);

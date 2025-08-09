@@ -25,6 +25,14 @@ struct Tx_TexVec Tx_load_things(void)
     Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "death_1.png"));
     Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "death_1.png"));
     Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "death_1.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "blood_particle.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "blood_particle.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "blood_particle.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "blood_particle.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "wall_particle.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "wall_particle.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "wall_particle.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "wall_particle.png"));
 
     return texs;
 }

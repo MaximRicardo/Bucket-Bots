@@ -32,7 +32,8 @@ struct P_Player {
     float strafe_force;
     float turn_speed;
 
-    bool moved; // only applies to the current frame
+    // only applies to the current frame
+    bool moved;
 
     int32_t health;
     int32_t max_health;

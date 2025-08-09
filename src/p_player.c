@@ -14,6 +14,7 @@
 #include "r_palette.h"
 #include "vec2.h"
 #include "vec3.h"
+#include <stdio.h>
 
 #define MOVED_EPSILON 0.1f
 #define INTERACT_DIST 2.f
@@ -309,18 +310,26 @@ void P_shoot(struct P_Player *self, const struct R_BSP *bsp,
     struct Math_Line line = Math_Line(
         pos2d, Vec2_add(pos2d, Vec2_mul(P_forward_vec(self), MAX_SHOOT_DIST)));
 
-    struct Vec2 hit_p;
-    struct M_Thing *hit_thing = M_closest_thing_hit(things, &line, &hit_p);
-    if (!hit_thing)
-        return;
-
     struct Vec2 m_hit_p;
     struct M_Wall m_hit_w;
-    R_line_bsp_intersection(&line, self->pos.z, self->pos.z, bsp, true,
-                            &m_hit_p, &m_hit_w);
+    bool hit_wall = R_line_bsp_intersection(&line, self->pos.z, self->pos.z,
+                                            bsp, true, &m_hit_p, &m_hit_w);
 
-    if (Vec2_dist(m_hit_p, line.start) < Vec2_dist(hit_p, line.start))
-        return;
+    struct Vec2 hit_p;
+    struct M_Thing *hit_thing = M_closest_thing_hit(things, &line, &hit_p);
 
-    hit_thing->attribs.health -= 10;
+    if (hit_wall && (!hit_thing || Vec2_dist(m_hit_p, line.start) <
+                                       Vec2_dist(hit_p, line.start))) {
+        struct M_Thing thing = M_Thing(Vec3(m_hit_p.x, m_hit_p.y, self->pos.z),
+                                       M_WALL_PARTICLE_THING);
+        if (Vec2_dot(thing.attribs.dir, Math_wall_plane(&m_hit_w).normal) < 0.f)
+            thing.attribs.dir = Vec2_mul(thing.attribs.dir, -1.f);
+
+        M_ThingVec_push_back(things, thing);
+    } else if (hit_thing) {
+        hit_thing->attribs.health -= 10;
+        M_ThingVec_push_back(things,
+                             M_Thing(Vec3(hit_p.x, hit_p.y, hit_thing->pos.z),
+                                     M_BLOOD_PARTICLE_THING));
+    }
 }

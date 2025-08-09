@@ -96,6 +96,7 @@ int main(int argc, char *argv[])
         R_txt_cursor = Vec2i(0, 0);
         R_printf(&frame, "fps = %f\n", 1.f / delta_time);
         R_printf(&frame, "pos = (%f, %f)\n", player.pos.x, player.pos.y);
+        R_printf(&frame, "n things = %" ISIZE_FMT "\n", things.size);
 
         Scr_update(&scr, frame.pixels);
     }

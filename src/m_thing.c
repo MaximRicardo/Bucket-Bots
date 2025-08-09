@@ -27,9 +27,14 @@
 
 static const struct Vec2 bucket_size = {.x = 1.f, .y = 1.f};
 static const struct Vec2 knight_size = {.x = 1.25f, .y = 2.5f};
+static const struct Vec2 blood_particle_size = {.x = 0.1f, .y = 0.1f};
+static const struct Vec2 wall_particle_size = {.x = 0.1f, .y = 0.1f};
+
 static const float enemy_switch_dir_cd = 2.f;
-static const float default_health = 1000000.f; // unkillable
+static const float default_health = FLT_MAX; // unkillable
 static const float knight_max_health = 50.f;
+static const float blood_particle_max_health = 0.5f;
+static const float wall_particle_max_health = 0.5f;
 static const isize_t death_0_tex_idx = 8;
 static const isize_t death_1_tex_idx = 12;
 static const float death_anim_length = 1.f;
@@ -193,6 +198,21 @@ static void move_knight(struct M_Thing *self, const struct P_Player *player,
     self->pos = new_pos;
 }
 
+static void move_particle(struct M_Thing *self, const struct P_Player *player,
+                          const struct M_ThingVec *things,
+                          const struct R_BSP *bsp, float delta_time)
+{
+    (void)player;
+    (void)things;
+    (void)bsp;
+
+    self->pos = Vec3_add(
+        self->pos, Vec2_to_Vec3(Vec2_mul(self->attribs.dir, delta_time * 5.f)));
+
+    // makes the particle automatically dissapear after some time
+    self->attribs.health -= delta_time;
+}
+
 struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
 {
     struct M_ThingAttribs ret;
@@ -210,6 +230,7 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
         ret.switch_dir_cd = 0.f;
         ret.dir = Vec2(0.f, 0.f);
         ret.health = default_health;
+        ret.erase_on_death = false;
         break;
 
     case M_KNIGHT_THING:
@@ -223,6 +244,33 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
         ret.switch_dir_cd = enemy_switch_dir_cd;
         ret.dir = Vec2(0.f, 0.f);
         ret.health = knight_max_health;
+        ret.erase_on_death = false;
+        break;
+
+    case M_BLOOD_PARTICLE_THING:
+        ret.size = blood_particle_size;
+        ret.base_tex = 16;
+        ret.update_tex_cd = FLT_MAX;
+        ret.has_gravity = false;
+        ret.pickup = dummy_pickup;
+        ret.move = move_particle;
+        ret.switch_dir_cd = FLT_MAX;
+        ret.dir = Vec2_normalize(Vec2((int8_t)RNG_gen(), (int8_t)RNG_gen()));
+        ret.health = blood_particle_max_health;
+        ret.erase_on_death = true;
+        break;
+
+    case M_WALL_PARTICLE_THING:
+        ret.size = wall_particle_size;
+        ret.base_tex = 20;
+        ret.update_tex_cd = FLT_MAX;
+        ret.has_gravity = false;
+        ret.pickup = dummy_pickup;
+        ret.move = move_particle;
+        ret.switch_dir_cd = FLT_MAX;
+        ret.dir = Vec2_normalize(Vec2((int8_t)RNG_gen(), (int8_t)RNG_gen()));
+        ret.health = wall_particle_max_health;
+        ret.erase_on_death = true;
         break;
     }
 
@@ -407,8 +455,18 @@ void M_update_thing(struct M_Thing *self, const struct P_Player *player,
 void M_update_things(struct M_ThingVec *things, const struct P_Player *player,
                      const struct R_BSP *bsp, float delta_time)
 {
-    for (isize_t i = 0; i < things->size; ++i)
+    for (isize_t i = things->size - 1; i >= 0; --i) {
         M_update_thing(&things->elems[i], player, things, bsp, delta_time);
+
+        bool erase = false;
+        if (!things->elems[i].attribs.erase_on_death)
+            erase = things->elems[i].disabled && !things->elems[i].dead;
+        else
+            erase = things->elems[i].disabled || things->elems[i].dead;
+
+        if (erase)
+            M_ThingVec_erase(things, i, NULL);
+    }
 }
 
 struct M_Thing *M_closest_thing_hit(const struct M_ThingVec *things,
