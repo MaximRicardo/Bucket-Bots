@@ -1,7 +1,9 @@
 #include "m_sector.h"
 #include "isize.h"
 #include "m_wall.h"
+#include "math_plane.h"
 #include "vector.h"
+#include <stdint.h>
 
 struct M_Sector M_Sector(float a_bottom, float a_top, float b_bottom,
                          float b_top, float brightness, isize_t floor_tex,
@@ -25,6 +27,17 @@ struct M_Sector M_Sector(float a_bottom, float a_top, float b_bottom,
 void M_Sector_deinit(struct M_Sector *self)
 {
     M_WallVec_deinit(&self->walls, NULL);
+}
+
+bool M_point_in_sector(const struct M_Sector *self, struct Vec2 p)
+{
+    for (int32_t i = 0; i < self->walls.size; ++i) {
+        struct Math_Plane plane = Math_wall_plane(&self->walls.elems[i]);
+        if (Math_point_behind(&plane, p))
+            return false;
+    }
+
+    return true;
 }
 
 void M_update_sector(struct M_Sector *self)

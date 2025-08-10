@@ -27,7 +27,7 @@ add_compile_options(-DUSE_RAYLIB)
 # add_link_options(-fsanitize=address -fsanitize=undefined)
 
 # release build options
-# add_compile_options(-O3 -flto -DNDEBUG)
+# add_compile_options(-O3 -flto -DRELEASE_BUILD)
 # add_link_options(-flto)
 
 file(GLOB_RECURSE Sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")

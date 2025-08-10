@@ -37,6 +37,14 @@ struct Tx_TexVec Tx_load_things(void)
     Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "shotgun_1.png"));
     Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "shotgun_1.png"));
     Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "shotgun_1.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "enemy_fireball.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "enemy_fireball.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "enemy_fireball.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "enemy_fireball.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "invisible.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "invisible.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "invisible.png"));
+    Tx_TexVec_push_back(&texs, Tx_Tex(TX_THING_TEX_DIR "invisible.png"));
 
     return texs;
 }

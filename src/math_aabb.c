@@ -93,6 +93,11 @@ bool Math_aabb2d_collision(const struct Math_AABB2D *self,
     return hit;
 }
 
+struct Vec2 Math_aabb2d_dims(const struct Math_AABB2D *self)
+{
+    return Vec2_sub(self->max, self->min);
+}
+
 struct Math_AABB3D Math_AABB3D(struct Vec3 min, struct Vec3 max)
 {
     struct Math_AABB3D ret;

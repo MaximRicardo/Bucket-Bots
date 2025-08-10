@@ -26,6 +26,7 @@ bool Math_aabb2d_collision(const struct Math_AABB2D *self,
                            const struct Math_AABB2D *other,
                            struct Vec2 *hit_center,
                            struct Math_Plane *hit_plane);
+struct Vec2 Math_aabb2d_dims(const struct Math_AABB2D *self);
 
 struct Math_AABB3D {
 

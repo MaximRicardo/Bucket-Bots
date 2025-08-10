@@ -12,6 +12,7 @@
 #include "p_guns.h"
 #include "p_input.h"
 #include "r_bsp.h"
+#include "r_palette.h"
 #include "random.h"
 #include "vec2.h"
 #include "vec3.h"
@@ -36,12 +37,12 @@ static float player_top_at_z(float z)
     return z + (P_PLAYER_HEIGHT - P_PLAYER_EYE_HEIGHT);
 }
 
-float P_bottom(struct P_Player *self)
+float P_bottom(const struct P_Player *self)
 {
     return player_bottom_at_z(self->pos.z);
 }
 
-float P_top(struct P_Player *self)
+float P_top(const struct P_Player *self)
 {
     return player_top_at_z(self->pos.z);
 }
@@ -59,6 +60,7 @@ struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
     ret.strafe_force = strafe_force;
     ret.turn_speed = turn_speed;
     ret.moved = false;
+    ret.picked_up_shotgun = false;
     ret.health = 100;
     ret.max_health = 100;
     ret.armor = 0;
@@ -66,6 +68,7 @@ struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
     ret.gun = P_PISTOL;
     ret.shoot_cd = 0.f;
     ret.has_shotgun = false;
+    ret.reached_end = false;
     return ret;
 }
 
@@ -214,6 +217,7 @@ void P_update(struct P_Player *self, float delta_time, const struct R_BSP *bsp,
               struct M_ThingVec *things, struct M_MoverVec *movers)
 {
     self->moved = false;
+    self->picked_up_shotgun = false;
     self->shoot_cd -= delta_time;
 
     apply_friction(self);
@@ -361,5 +365,32 @@ void P_shoot(struct P_Player *self, const struct R_BSP *bsp,
                                    info.hor_spread / 2.f, RNG_normalized());
         struct Vec2 dir = Vec2_rotate(P_forward_vec(self), angle_off);
         shoot_pellet(self, bsp, things, dir, info.pellet_dmg);
+    }
+}
+
+static void set_dmg_palette(int32_t dmg)
+{
+    // the screen gets more and more red the more damage you take
+
+    isize_t n_dmg_pals = (R_LAST_DMG_PALETTE - R_FIRST_DMG_PALETTE) + 1;
+
+    int32_t inc = 100 / n_dmg_pals;
+    isize_t new = R_FIRST_DMG_PALETTE + dmg / inc;
+    new = MATH_CLAMP(new, R_FIRST_DMG_PALETTE, R_LAST_DMG_PALETTE);
+    float time = ((float)(new - R_FIRST_DMG_PALETTE + 1) / n_dmg_pals) * 2.f;
+
+    R_change_palette(new, time);
+}
+
+void P_take_dmg(struct P_Player *self, int32_t dmg)
+{
+    set_dmg_palette(dmg);
+
+    self->armor -= dmg / 2;
+    self->health -= dmg / 2;
+
+    if (self->armor < 0) {
+        self->health -= -self->armor;
+        self->armor = 0;
     }
 }

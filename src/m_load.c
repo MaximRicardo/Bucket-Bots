@@ -108,8 +108,6 @@ static void read_player_info(struct P_Player *player)
 
 static void read_sprites(struct M_ThingVec *things)
 {
-    printf("reading sprites\n");
-
     const char *line = strtok(NULL, "\n");
     while (line) {
         line = skip_whitespace(line);
@@ -128,8 +126,6 @@ static void read_sprites(struct M_ThingVec *things)
             break;
         line = strtok(NULL, "\n");
     }
-
-    printf("done reading sprites\n");
 }
 
 static struct Vec2 set_wall_tex_scale(struct Vec2 start, struct Vec2 end,

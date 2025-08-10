@@ -2,6 +2,7 @@
 
 #include "isize.h"
 #include "m_wall.h"
+#include "vec2.h"
 #include "vector.h"
 
 struct M_Sector {
@@ -35,6 +36,7 @@ struct M_Sector M_Sector(float a_bottom, float a_top, float b_bottom,
                          isize_t ceil_tex);
 void M_Sector_deinit(struct M_Sector *self);
 void M_update_sector(struct M_Sector *self);
+bool M_point_in_sector(const struct M_Sector *self, struct Vec2 p);
 
 VECTORIMPL_CREATE_STRUCT(M_SectorVec, struct M_Sector);
 DECLARE_VECTORIMPL_FUNCS(M_SectorVec, struct M_Sector)

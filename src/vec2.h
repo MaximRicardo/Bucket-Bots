@@ -22,6 +22,7 @@ struct Vec2 Vec2_normalize(struct Vec2 a);
 struct Vec2 Vec2_mix(struct Vec2 a, struct Vec2 b, float t);
 float Vec2_dist(struct Vec2 a, struct Vec2 b);
 struct Vec2 Vec2_rotate(struct Vec2 a, float radians); // clockwise
+float Vec2_norm_dist(struct Vec2 start, struct Vec2 end, struct Vec2 v);
 
 struct Vec2i Vec2_to_Vec2i(struct Vec2 v);
 struct Vec3 Vec2_to_Vec3(struct Vec2 v);

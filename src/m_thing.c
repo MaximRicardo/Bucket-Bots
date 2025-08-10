@@ -28,21 +28,35 @@
 static const struct Vec2 bucket_size = {.x = 1.f, .y = 1.f};
 static const struct Vec2 knight_size = {.x = 1.25f, .y = 2.5f};
 static const struct Vec2 shotgun_pickup_size = {.x = 1.f, .y = 1.f};
+static const struct Vec2 enemy_fireball_size = {.x = 1.f, .y = 1.f};
 static const struct Vec2 blood_particle_size = {.x = 0.1f, .y = 0.1f};
 static const struct Vec2 wall_particle_size = {.x = 0.1f, .y = 0.1f};
 
 static const float enemy_switch_dir_cd = 2.f;
 static const float default_health = FLT_MAX; // unkillable
 static const float knight_max_health = 50.f;
+static const float fireball_max_health = 100.f; // fireballs can be prematurely
+                                                // exploded
 static const float blood_particle_max_health = 0.5f;
 static const float wall_particle_max_health = 0.5f;
 static const isize_t death_0_tex_idx = 8;
 static const isize_t death_1_tex_idx = 12;
 static const float death_anim_length = 1.f;
 static const float enemy_aggro_radius = 10.f;
+static const float explosion_radius = 2.f;
+static const int32_t explosion_damage = 25;
+
+static const float knight_max_attack_cd = 3.f;
+
+static const float knight_speed = 2.f;
+static const float fireball_speed = 5.f;
+
+static const bool monster_infighting = false;
 
 static void set_pickup_palette(void)
 {
+    // the screen gets more and more yellow the more items u pick up
+
     isize_t cur_pal = R_cur_palette_idx();
     isize_t new_pal;
     if (cur_pal == R_DEFAULT_PALETTE)
@@ -84,11 +98,20 @@ static bool pickup_shotgun(struct M_Thing *self, struct P_Player *player)
 
     self->disabled = true;
     player->has_shotgun = true;
+    player->picked_up_shotgun = true;
     return true;
 }
 
-static void dummy_move(struct M_Thing *self, const struct P_Player *player,
-                       const struct M_ThingVec *things, const struct R_BSP *bsp,
+static bool pickup_lvl_end(struct M_Thing *self, struct P_Player *player)
+{
+    (void)self;
+
+    player->reached_end = true;
+    return true;
+}
+
+static void dummy_move(struct M_Thing *self, struct P_Player *player,
+                       struct M_ThingVec *things, const struct R_BSP *bsp,
                        float delta_time)
 {
     (void)self;
@@ -164,10 +187,13 @@ static bool check_thing_collision(const struct M_Thing *self,
 
 static bool check_things_collision(const struct M_Thing *self,
                                    struct Vec3 new_pos,
-                                   const struct M_ThingVec *things)
+                                   const struct M_ThingVec *things,
+                                   bool ignore_parent)
 {
     for (isize_t i = 0; i < things->size; ++i) {
         if (&things->elems[i] == self)
+            continue;
+        if (ignore_parent && &things->elems[i] == self->attribs.parent)
             continue;
 
         if (check_thing_collision(self, new_pos, &things->elems[i]))
@@ -208,9 +234,9 @@ static struct Vec2 gen_new_enemy_dir(const struct M_Thing *self,
     return Vec2_normalize(dirs[idx]);
 }
 
-static void move_knight(struct M_Thing *self, const struct P_Player *player,
-                        const struct M_ThingVec *things,
-                        const struct R_BSP *bsp, float delta_time)
+static void move_knight(struct M_Thing *self, struct P_Player *player,
+                        struct M_ThingVec *things, const struct R_BSP *bsp,
+                        float delta_time)
 {
     if (self->attribs.switch_dir_cd <= 0.f) {
         self->attribs.dir = gen_new_enemy_dir(self, player);
@@ -220,11 +246,12 @@ static void move_knight(struct M_Thing *self, const struct P_Player *player,
     }
 
     struct Vec3 new_pos = Vec3_add(
-        self->pos, Vec2_to_Vec3(Vec2_mul(self->attribs.dir, delta_time * 2.f)));
+        self->pos,
+        Vec2_to_Vec3(Vec2_mul(self->attribs.dir, delta_time * knight_speed)));
 
     if (check_map_collision(self, new_pos, bsp))
         return;
-    else if (check_things_collision(self, new_pos, things))
+    else if (check_things_collision(self, new_pos, things, false))
         return;
     else if (check_player_collision(self, new_pos, player))
         return;
@@ -232,9 +259,50 @@ static void move_knight(struct M_Thing *self, const struct P_Player *player,
     self->pos = new_pos;
 }
 
-static void move_particle(struct M_Thing *self, const struct P_Player *player,
-                          const struct M_ThingVec *things,
-                          const struct R_BSP *bsp, float delta_time)
+// TODO: prevent explosions from affecting through walls
+static void explode_fireball(struct M_Thing *self, struct P_Player *player,
+                             struct M_ThingVec *things)
+{
+    if (Vec3_dist(self->pos, player->pos) < explosion_radius)
+        P_take_dmg(player, explosion_damage);
+
+    if (monster_infighting) {
+        for (isize_t i = 0; i < things->size; ++i) {
+            struct M_Thing *other = &things->elems[i];
+
+            if (Vec3_dist(self->pos, other->pos) < explosion_radius)
+                other->attribs.health -= explosion_damage;
+        }
+    }
+}
+
+static void move_fireball(struct M_Thing *self, struct P_Player *player,
+                          struct M_ThingVec *things, const struct R_BSP *bsp,
+                          float delta_time)
+{
+    if (Math_approx_eq(Vec2_length(self->attribs.dir), 0.f, 0.1f))
+        self->attribs.dir = Vec2_normalize(
+            Vec2_sub(Vec3_to_Vec2(player->pos), Vec3_to_Vec2(self->pos)));
+
+    struct Vec3 new_pos = Vec3_add(
+        self->pos,
+        Vec2_to_Vec3(Vec2_mul(self->attribs.dir, delta_time * fireball_speed)));
+
+    bool collided = check_map_collision(self, new_pos, bsp) ||
+                    check_things_collision(self, new_pos, things, true) ||
+                    check_player_collision(self, new_pos, player);
+
+    if (collided) {
+        explode_fireball(self, player, things);
+        self->attribs.health = 0.f;
+    } else {
+        self->pos = new_pos;
+    }
+}
+
+static void move_particle(struct M_Thing *self, struct P_Player *player,
+                          struct M_ThingVec *things, const struct R_BSP *bsp,
+                          float delta_time)
 {
     (void)player;
     (void)things;
@@ -245,6 +313,43 @@ static void move_particle(struct M_Thing *self, const struct P_Player *player,
 
     // makes the particle automatically dissapear after some time
     self->attribs.health -= delta_time;
+}
+
+static void dummy_attack(struct M_Thing *self, struct P_Player *player,
+                         struct M_ThingVec *things, const struct R_BSP *bsp)
+{
+    (void)self;
+    (void)player;
+    (void)things;
+    (void)bsp;
+}
+
+static void attack_knight(struct M_Thing *self, struct P_Player *player,
+                          struct M_ThingVec *things, const struct R_BSP *bsp)
+{
+    (void)player;
+
+    self->attribs.attack_cd = knight_max_attack_cd;
+
+    struct Vec2 dir_to_pl = Vec2_normalize(
+        Vec2_sub(Vec3_to_Vec2(player->pos), Vec3_to_Vec2(self->pos)));
+    struct Vec3 start_pos = Vec3_add(self->pos, Vec2_to_Vec3(dir_to_pl));
+    struct M_Thing new = M_Thing(start_pos, M_ENEMY_FIREBALL_THING);
+
+    // make sure we're not summoning a fireball through a wall
+    // NOTE: doesn't seem to work
+    struct Math_Line line =
+        Math_Line(Vec3_to_Vec2(self->pos), Vec3_to_Vec2(start_pos));
+    float bottom = new.pos.z - new.attribs.size.y / 2.f;
+    float top = new.pos.z + new.attribs.size.y / 2.f;
+    struct Vec2 hit_p;
+    struct M_Wall hit_wall;
+    if (R_line_bsp_intersection(&line, bottom, top, bsp, true, &hit_p,
+                                &hit_wall))
+        return;
+
+    new.attribs.parent = self;
+    M_ThingVec_push_back(things, new);
 }
 
 struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
@@ -266,6 +371,10 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
         ret.dir = Vec2(0.f, 0.f);
         ret.health = default_health;
         ret.erase_on_death = false;
+        ret.erase_on_death_sec_anim = false;
+        ret.attack_cd = 0.f;
+        ret.attack = dummy_attack;
+        ret.parent = NULL;
         break;
 
     case M_KNIGHT_THING:
@@ -281,6 +390,10 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
         ret.dir = Vec2(0.f, 0.f);
         ret.health = knight_max_health;
         ret.erase_on_death = false;
+        ret.erase_on_death_sec_anim = false;
+        ret.attack_cd = 0.f;
+        ret.attack = attack_knight;
+        ret.parent = NULL;
         break;
 
     case M_SHOTGUN_THING:
@@ -288,12 +401,52 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
         ret.base_tex = 24;
         ret.update_tex_cd = FLT_MAX;
         ret.has_gravity = true;
+        ret.has_collision = false;
         ret.pickup = pickup_shotgun;
         ret.move = dummy_move;
         ret.switch_dir_cd = FLT_MAX;
         ret.dir = Vec2(0.f, 0.f);
         ret.health = default_health;
         ret.erase_on_death = false;
+        ret.erase_on_death_sec_anim = false;
+        ret.attack_cd = 0.f;
+        ret.attack = dummy_attack;
+        break;
+
+    case M_LEVEL_END:
+        ret.size = Vec2(1.f, 1.f);
+        ret.base_tex = 32;
+        ret.update_tex_cd = FLT_MAX;
+        ret.has_gravity = true;
+        ret.has_collision = false;
+        ret.pickup = pickup_lvl_end;
+        ret.move = dummy_move;
+        ret.switch_dir_cd = FLT_MAX;
+        ret.dir = Vec2(0.f, 0.f);
+        ret.health = FLT_MAX;
+        ret.erase_on_death = false;
+        ret.erase_on_death_sec_anim = false;
+        ret.attack_cd = 0.f;
+        ret.attack = dummy_attack;
+        ret.parent = NULL;
+        break;
+
+    case M_ENEMY_FIREBALL_THING:
+        ret.size = enemy_fireball_size;
+        ret.base_tex = 28;
+        ret.update_tex_cd = FLT_MAX;
+        ret.has_gravity = false;
+        ret.has_collision = true;
+        ret.pickup = dummy_pickup;
+        ret.move = move_fireball;
+        ret.switch_dir_cd = FLT_MAX;
+        ret.dir = Vec2(0.f, 0.f); // initialized in the move function
+        ret.health = fireball_max_health;
+        ret.erase_on_death = false;
+        ret.erase_on_death_sec_anim = true;
+        ret.attack_cd = 0.f;
+        ret.attack = dummy_attack;
+        ret.parent = NULL;
         break;
 
     case M_BLOOD_PARTICLE_THING:
@@ -308,6 +461,10 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
         ret.dir = Vec2_normalize(Vec2((int8_t)RNG_gen(), (int8_t)RNG_gen()));
         ret.health = blood_particle_max_health;
         ret.erase_on_death = true;
+        ret.erase_on_death_sec_anim = false;
+        ret.attack_cd = 0.f;
+        ret.attack = dummy_attack;
+        ret.parent = NULL;
         break;
 
     case M_WALL_PARTICLE_THING:
@@ -322,6 +479,10 @@ struct M_ThingAttribs M_ThingAttribs(enum M_ThingType type)
         ret.dir = Vec2_normalize(Vec2((int8_t)RNG_gen(), (int8_t)RNG_gen()));
         ret.health = wall_particle_max_health;
         ret.erase_on_death = true;
+        ret.erase_on_death_sec_anim = false;
+        ret.attack_cd = 0.f;
+        ret.attack = dummy_attack;
+        ret.parent = NULL;
         break;
     }
 
@@ -352,8 +513,7 @@ isize_t M_cur_thing_tex(const struct M_Thing *self,
     float dir_angle = atan2f(self->attribs.dir.y, self->attribs.dir.x);
     p_angle -= dir_angle;
 
-    // shifts the boundaries between each direction's texture by 45 degrees,
-    // which is a Good Thing
+    // the boundaries are 45 degrees off
     p_angle += MATH_PI / 4.f;
 
     if (p_angle < 0.f)
@@ -479,12 +639,16 @@ static void apply_gravity(struct M_Thing *self, const struct R_BSP *bsp)
 static bool check_if_aggrod(const struct M_Thing *self,
                             const struct P_Player *player)
 {
+    // these types are always aggrod
+    if (self->type == M_ENEMY_FIREBALL_THING)
+        return true;
+
     return Vec2_dist(Vec3_to_Vec2(self->pos), Vec3_to_Vec2(player->pos)) <
            enemy_aggro_radius;
 }
 
-void M_update_thing(struct M_Thing *self, const struct P_Player *player,
-                    const struct M_ThingVec *things, const struct R_BSP *bsp,
+void M_update_thing(struct M_Thing *self, struct P_Player *player,
+                    struct M_ThingVec *things, const struct R_BSP *bsp,
                     float delta_time)
 {
     if (!self->aggrod)
@@ -507,15 +671,21 @@ void M_update_thing(struct M_Thing *self, const struct P_Player *player,
         self->attribs.update_tex_cd = death_anim_length;
         return;
     }
+
     if (self->attribs.has_gravity) {
         apply_gravity(self, bsp);
     }
 
-    if (self->aggrod)
+    if (self->aggrod) {
         self->attribs.move(self, player, things, bsp, delta_time);
+        if (self->attribs.attack_cd <= 0.f)
+            self->attribs.attack(self, player, things, bsp);
+        else
+            self->attribs.attack_cd -= delta_time;
+    }
 }
 
-void M_update_things(struct M_ThingVec *things, const struct P_Player *player,
+void M_update_things(struct M_ThingVec *things, struct P_Player *player,
                      const struct R_BSP *bsp, float delta_time)
 {
     for (isize_t i = things->size - 1; i >= 0; --i) {
@@ -526,6 +696,10 @@ void M_update_things(struct M_ThingVec *things, const struct P_Player *player,
             erase = things->elems[i].disabled && !things->elems[i].dead;
         else
             erase = things->elems[i].disabled || things->elems[i].dead;
+
+        erase |= things->elems[i].attribs.erase_on_death_sec_anim &&
+                 things->elems[i].dead &&
+                 things->elems[i].attribs.base_tex == death_1_tex_idx;
 
         if (erase)
             M_ThingVec_erase(things, i, NULL);

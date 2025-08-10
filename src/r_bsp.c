@@ -2,7 +2,6 @@
 #include "err_funcs.h"
 #include "isize.h"
 #include "m_wall.h"
-#include "macros.h"
 #include "math_aabb.h"
 #include "math_funcs.h"
 #include "math_line.h"
@@ -343,12 +342,11 @@ static bool node_line_intersection(const struct R_BSPNode *node,
                                    float line_bottom, float line_top,
                                    bool ignore_portals, struct Vec2 *hit_p,
                                    struct M_Wall *hit_wall,
-                                   const struct R_BSP *bsp)
+                                   const struct R_BSP *bsp, float wall_offset)
 {
     for (isize_t i = 0; i < node->walls.size; ++i) {
         struct M_Wall *wall = &node->walls.elems[i];
 
-        // breaks collision for some reason idk
         struct Math_Plane wall_plane = Math_wall_plane(wall);
         if (Math_point_behind(&wall_plane, line->start))
             continue;
@@ -356,7 +354,16 @@ static bool node_line_intersection(const struct R_BSPNode *node,
             skip_portal_coll(wall, line_bottom, line_top, bsp))
             continue;
 
+        struct Vec2 wall_dir = Vec2_normalize(Vec2_sub(wall->end, wall->start));
         struct Math_Line wall_l = Math_Line(wall->start, wall->end);
+
+        wall_l.start =
+            Vec2_add(wall_l.start, Vec2_mul(wall_plane.normal, wall_offset));
+        wall_l.start = Vec2_add(wall_l.start, Vec2_mul(wall_dir, -wall_offset));
+
+        wall_l.end =
+            Vec2_add(wall_l.end, Vec2_mul(wall_plane.normal, wall_offset));
+        wall_l.end = Vec2_add(wall_l.end, Vec2_mul(wall_dir, wall_offset));
 
         if (Math_lines_intersection(&wall_l, line, hit_p)) {
             *hit_wall = *wall;
@@ -371,7 +378,7 @@ static bool line_intersection(const struct R_BSPNode *node,
                               const struct Math_Line *line, float bottom,
                               float top, bool ignore_portals,
                               struct Vec2 *hit_p, struct M_Wall *hit_wall,
-                              const struct R_BSP *tree)
+                              const struct R_BSP *tree, float wall_offset)
 {
     bool start_behind = Math_point_behind(&node->plane, line->start);
 
@@ -380,15 +387,15 @@ static bool line_intersection(const struct R_BSPNode *node,
     const struct R_BSPNode *last = start_behind ? node->infront : node->behind;
 
     if (first && line_intersection(first, line, bottom, top, ignore_portals,
-                                   hit_p, hit_wall, tree))
+                                   hit_p, hit_wall, tree, wall_offset))
         return true;
 
     if (node_line_intersection(node, line, bottom, top, ignore_portals, hit_p,
-                               hit_wall, tree))
+                               hit_wall, tree, wall_offset))
         return true;
 
     if (last && line_intersection(last, line, bottom, top, ignore_portals,
-                                  hit_p, hit_wall, tree))
+                                  hit_p, hit_wall, tree, wall_offset))
         return true;
 
     return false;
@@ -415,9 +422,10 @@ bool R_line_bsp_intersection(const struct Math_Line *line, float bottom,
 {
     assert(bsp->root);
     return line_intersection(bsp->root, line, bottom, top, ignore_portals,
-                             hit_p, hit_wall, bsp);
+                             hit_p, hit_wall, bsp, 0.f);
 }
 
+#if 0
 // adds extra vertices to the box for the middle of each line
 static void aabb2d_extra_verts(const struct Math_AABB2D *box, struct Vec2 vs[8])
 {
@@ -461,6 +469,7 @@ static bool closest_aabb2d_line_intersection(
 
     return hit;
 }
+#endif
 
 // FIXME: this is absolute garbage but it mostly works so i'll just hope no one
 //        stumbles into the million bugs this function has.
@@ -471,6 +480,7 @@ bool R_moving_aabb2d_bsp_intersection(const struct Math_AABB2D *box,
                                       struct Vec2 *hit_center,
                                       struct M_Wall *hit_wall)
 {
+    /*
     struct Vec2 vs[8];
     aabb2d_extra_verts(box, vs);
     struct Vec2 center = Math_aabb2d_center(box);
@@ -484,4 +494,17 @@ bool R_moving_aabb2d_bsp_intersection(const struct Math_AABB2D *box,
 
     *hit_center = Vec2_add(center, Vec2_sub(closest_hit, vs[closest_v]));
     return true;
+    */
+
+    assert(bsp->root);
+
+    struct Vec2 c = Math_aabb2d_center(box);
+    struct Math_Line line = Math_Line(c, Vec2_add(c, move_dist));
+
+    struct Vec2 dims = Math_aabb2d_dims(box);
+    // a cylinder approximating the box
+    float radius = MATH_MAX(dims.x, dims.y);
+
+    return line_intersection(bsp->root, &line, bottom, top, ignore_portals,
+                             hit_center, hit_wall, bsp, radius);
 }

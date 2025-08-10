@@ -45,4 +45,11 @@ void R_render_hud(struct R_Frame *frame, const struct Tx_HudTexs *texs,
     R_printf(frame, "%d", player->health);
     R_txt_cursor = Vec2i(32 + 34 - 1, 181);
     R_printf(frame, "%d", player->armor);
+
+    R_txt_cursor = Vec2i(230, 181);
+    R_txt_color = ColorRGBA_no_a(255, 255, 0);
+    R_printf(frame, "1 ");
+    R_txt_color = player->has_shotgun ? ColorRGBA_no_a(255, 255, 0)
+                                      : ColorRGBA_no_a(0xdc, 0x14, 0);
+    R_printf(frame, "2 ");
 }

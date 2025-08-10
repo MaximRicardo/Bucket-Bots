@@ -35,6 +35,7 @@ struct P_Player {
 
     // only applies to the current frame
     bool moved;
+    bool picked_up_shotgun;
 
     int32_t health;
     int32_t max_health;
@@ -45,6 +46,8 @@ struct P_Player {
     float shoot_cd;
 
     bool has_shotgun;
+
+    bool reached_end;
 };
 
 struct P_Player P_Player(struct Vec3 pos, float yaw, float hfov,
@@ -59,7 +62,8 @@ struct Vec2 P_forward_vec(const struct P_Player *self);
 struct Vec2 P_right_vec(const struct P_Player *self);
 void P_interact(struct P_Player *self, const struct R_BSP *bsp,
                 struct M_MoverVec *movers);
-float P_bottom(struct P_Player *self);
-float P_top(struct P_Player *self);
+float P_bottom(const struct P_Player *self);
+float P_top(const struct P_Player *self);
 void P_shoot(struct P_Player *self, const struct R_BSP *bsp,
              struct M_ThingVec *things);
+void P_take_dmg(struct P_Player *self, int32_t amount);

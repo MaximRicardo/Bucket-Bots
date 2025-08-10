@@ -1,4 +1,5 @@
 #include "vec2.h"
+#include "math_funcs.h"
 #include "vec2i.h"
 #include "vec3.h"
 #include <math.h>
@@ -72,6 +73,11 @@ struct Vec2 Vec2_rotate(struct Vec2 a, float radians)
 {
     return Vec2(a.x * cosf(radians) - a.y * sinf(radians),
                 a.x * sinf(radians) + a.y * cosf(radians));
+}
+
+float Vec2_norm_dist(struct Vec2 start, struct Vec2 end, struct Vec2 v)
+{
+    return Math_norm_dist(0.f, Vec2_dist(end, start), Vec2_dist(v, start));
 }
 
 struct Vec2i Vec2_to_Vec2i(struct Vec2 v)
