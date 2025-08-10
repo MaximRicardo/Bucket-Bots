@@ -2,6 +2,9 @@ bin/
 
 resources/map_autosave.txt
 dev_resources/
+game.zip
+zipfolder/
+source.zip
 
 CMakeCache.txt
 CMakeFiles/

@@ -7,22 +7,17 @@
 #include "r_def.h"
 #include "r_frame.h"
 #include "r_palette.h"
+#include "tx_load.h"
 #include "vec2i.h"
 #include "vector.h"
 #include <stdint.h>
 #include <stdlib.h>
 
-#define STB_IMAGE_IMPLEMENTATION
-#include "../include/stb_image.h"
-
 struct Tx_Tex Tx_Tex(const char *path)
 {
     int width, height, n_channels;
-    uint8_t *data = stbi_load(path, &width, &height, &n_channels, 3);
+    uint8_t *data = Tx_stbi_load(path, &width, &height, &n_channels, 3);
 
-    if (stbi_failure_reason())
-        Err_crash("couldn't load the texture '%s': %s\n", path,
-                  stbi_failure_reason());
     if (n_channels < 3)
         Err_crash("%d channel textures aren't supported.\n", n_channels);
 

@@ -101,6 +101,11 @@ int main(int argc, char *argv[])
                 reload_map(&sects, &texs, &things, &bsp, &movers, ++cur_map);
             player = P_Player(new_pos, 0.f, player.hfov, player.move_force,
                               player.strafe_force, player.turn_speed);
+        } else if (player.health <= 0) {
+            struct Vec3 new_pos =
+                reload_map(&sects, &texs, &things, &bsp, &movers, cur_map);
+            player = P_Player(new_pos, 0.f, player.hfov, player.move_force,
+                              player.strafe_force, player.turn_speed);
         }
 
         M_update_sectors(&sects);

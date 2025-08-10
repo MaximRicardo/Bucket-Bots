@@ -21,6 +21,7 @@ struct Tx_HudTexs Tx_HudTexs(void)
     ret.guns[1][0] = Tx_Tex(TX_HUD_TEX_DIR "pistol_1.png");
     ret.guns[0][1] = Tx_Tex(TX_HUD_TEX_DIR "shotgun.png");
     ret.guns[1][1] = Tx_Tex(TX_HUD_TEX_DIR "shotgun_1.png");
+    ret.gun_move_t = 0.f;
     return ret;
 }
 
